@@ -296,7 +296,7 @@ class ReminderSchedulerTest {
     private fun scheduled(): List<ShadowAlarmManager.ScheduledAlarm> =
         shadowOf(alarms).scheduledAlarms.filter {
             it.operation != null &&
-                alarmPayload(it).action?.startsWith("org.alignertracker.app.REMINDER_") == true
+                alarmPayload(it).action?.startsWith("${context.packageName}.REMINDER_") == true
         }
 
     // Copy the payload: PendingIntent FLAG_UPDATE_CURRENT deliberately replaces stored extras.

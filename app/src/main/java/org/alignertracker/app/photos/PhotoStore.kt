@@ -28,13 +28,13 @@ class PhotoStore(context: Context, private val repository: TrackerRepository) {
         captureState.edit().putString("active", target.name).commit()
         return androidx.core.content.FileProvider.getUriForFile(
             context,
-            "org.alignertracker.app.photos",
+            "${context.packageName}.photos",
             target,
         )
     }
 
     fun finishCapture(uri: Uri) {
-        require(uri.authority == "org.alignertracker.app.photos")
+        require(uri.authority == "${context.packageName}.photos")
         val name = requireNotNull(uri.lastPathSegment)
         require(name.matches(Regex("[0-9a-f-]{36}\\.jpg")))
         if (captureState.getString("active", null) == name)

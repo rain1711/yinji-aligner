@@ -78,7 +78,7 @@ internal enum class Destination(val title: Int, val glyph: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TrackerApp(model: TrackerViewModel) {
+fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
     val snapshot by model.snapshot.collectAsStateWithLifecycle()
     val preferences by model.preferences.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
@@ -340,6 +340,7 @@ fun TrackerApp(model: TrackerViewModel) {
                                 trayChannelAllowed,
                                 startupZone = startupZone,
                                 onStartupZone = { startupZone = it },
+                                onLanguageApplied = onLanguageApplied,
                                 onRequestNotifications = {
                                     if (Build.VERSION.SDK_INT >= 33)
                                         notificationPermission.launch(
@@ -392,7 +393,7 @@ fun TrackerApp(model: TrackerViewModel) {
                                 onImport = ::openImport,
                                 onDelete = { confirmation = "delete" },
                                 onEncryptedExport = {
-                                    runCatching { encryptedExporter.launch("aligner-backup.atbk") }
+                                    runCatching { encryptedExporter.launch("yinji-backup.atbk") }
                                         .onFailure { model.reportError(pickerFailure) }
                                 },
                                 onEncryptedImport = {
@@ -662,8 +663,8 @@ fun TrackerApp(model: TrackerViewModel) {
                             else ->
                                 runCatching {
                                         if (action == "exportCsv")
-                                            csvExport.launch("aligner-report.csv")
-                                        else backupExport.launch("aligner-backup.zip")
+                                            csvExport.launch("yinji-report.csv")
+                                        else backupExport.launch("yinji-backup.zip")
                                     }
                                     .onFailure { model.reportError(pickerFailure) }
                         }
@@ -747,17 +748,28 @@ internal fun TrackerNavigation(destination: Destination, onNavigate: (Destinatio
                 }
             }
         } else {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 0.dp,
-            ) {
-                tabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = destination == tab,
-                        onClick = { onNavigate(tab) },
-                        icon = { TrackerNavIcon(tab) },
-                        label = { Text(stringResource(tab.title)) },
-                    )
+            val yinji = YinjiTheme.colors
+            Column {
+                androidx.compose.material3.HorizontalDivider(color = yinji.cardBorder)
+                NavigationBar(containerColor = yinji.cardSurface, tonalElevation = 0.dp) {
+                    tabs.forEach { tab ->
+                        val selected = destination == tab
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = { onNavigate(tab) },
+                            icon = { TrackerNavIcon(tab) },
+                            label = { Text(stringResource(tab.title)) },
+                            colors =
+                                androidx.compose.material3.NavigationBarItemDefaults.colors(
+                                    selectedIconColor = yinji.wearing,
+                                    selectedTextColor = yinji.wearing,
+                                    indicatorColor = yinji.wearingContainer,
+                                    unselectedIconColor =
+                                        MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                ),
+                        )
+                    }
                 }
             }
         }
@@ -811,6 +823,11 @@ fun AdaptiveTrackerTopBar(
             }
         } else {
             TopAppBar(
+                colors =
+                    androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background,
+                        scrolledContainerColor = YinjiTheme.colors.cardSurface,
+                    ),
                 title = {
                     Text(
                         title,

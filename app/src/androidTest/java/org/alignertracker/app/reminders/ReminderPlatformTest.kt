@@ -89,7 +89,7 @@ class ReminderPlatformTest {
                     }
                 app.sendBroadcast(
                     Intent(app, ReminderReceiver::class.java)
-                        .setAction("org.alignertracker.app.REMINDER_break")
+                        .setAction("${app.packageName}.REMINDER_break")
                         .putExtra("kind", due.kind)
                         .putExtra("key", due.key)
                 )

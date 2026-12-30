@@ -34,9 +34,7 @@ class PrivacyInformationTest {
         compose.onNodeWithText("Questions and policy changes").assertIsDisplayed()
         compose.onNodeWithText("Close information").assertIsDisplayed().performClick()
         compose.onNodeWithText("About health tracking").performClick()
-        compose
-            .onNodeWithText("Aligner Tracker is not a medical device", substring = true)
-            .assertIsDisplayed()
+        compose.onNodeWithText("is not a medical device", substring = true).assertIsDisplayed()
         capture("health")
         InstrumentationRegistry.getInstrumentation()
             .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)

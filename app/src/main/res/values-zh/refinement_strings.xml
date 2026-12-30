@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picker_date">日期</string>
+    <string name="choose_time">选择时间</string>
+    <string name="show_clock">表盘选择</string>
+    <string name="use_keyboard">键盘输入</string>
+    <string name="repeated_time">该时间在夏令时切换日出现了两次，请选择具体一次。</string>
+    <string name="first_occurrence">第一次出现</string>
+    <string name="second_occurrence">第二次出现</string>
+    <string name="nonexistent_time">该日期下不存在此时刻（夏令时跳过），请选择其他时间。</string>
+    <string name="time_breakdown">时长分布</string>
+    <string name="time_details">图例说明</string>
+    <string name="time_details_body">实色：佩戴时长；暖色描边：摘除时长；点状：已过但未追踪；空白：未来时段。长度仅表示合计占比。</string>
+    <string name="future_time">未来时段</string>
+    <string name="short_duration">%1$d小时%2$d分</string>
+    <string name="chart_hours">0 至 %1$d 小时</string>
+    <string name="daily_data">每日明细与目标</string>
+    <string name="chart_target">横线：当日医嘱目标</string>
+    <string name="schedule_estimated">预计</string>
+    <string name="schedule_recorded">已记录</string>
+    <string name="schedule_sequence">副数顺序（间距不代表时长）</string>
+    <string name="about_schedule">计划说明</string>
+    <string name="estimated_change">预计换套 / 完成：%1$s</string>
+    <string name="show_calendar">显示日历</string>
+    <string name="range_wear">区间内已佩戴</string>
+    <string name="today_hours">%1$d小时</string>
+    <string name="today_hours_minutes">%1$d小时%2$02d分</string>
+    <string name="today_wear_goal_value">%1$s / %2$s</string>
+    <string name="today_wear_goal_label">今日已戴 / 目标</string>
+    <string name="today_wear_goal_description">今日已佩戴：%1$s，目标：%2$s</string>
+    <string name="today_value_unknown">—</string>
+    <string name="history_legend_in">佩戴中</string>
+    <string name="history_legend_out">已摘除</string>
+    <string name="history_legend_unknown">未追踪</string>
+    <string name="history_legend_future">未到时间</string>
+    <string name="history_bar_note">每个橙色块代表一次连续摘除时段。</string>
+    <string name="timeline_now">现在</string>
+    <string name="history_timeline">24 小时佩戴轨迹</string>
+    <string name="history_time_interval">%1$s：%2$s 至 %3$s</string>
+    <string name="schedule_plan_next">规划下一次换套</string>
+    <string name="schedule_next_change">下次预计换套</string>
+    <string name="schedule_planned_finish">预计完成本阶段</string>
+    <string name="schedule_next_tray">即将换至第 %1$d 副</string>
+    <plurals name="schedule_days_until">
+        <item quantity="other">还有 %1$d 天</item>
+    </plurals>
+    <string name="schedule_planned_today">今天预计换套</string>
+    <string name="schedule_date_passed">已过预计换套日</string>
+    <string name="schedule_elapsed">已佩戴 %1$d / %2$d 天</string>
+    <string name="schedule_after_next">后续预计换套</string>
+    <string name="schedule_more">展开更多换套日期</string>
+    <string name="schedule_fewer">收起更多日期</string>
+    <string name="schedule_estimate_note">以上日期均为推算，请按医嘱并在实际换套时点击记录。</string>
+</resources>

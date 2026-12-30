@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Aligner Tracker</string>
+    <string name="app_name">Yinji</string>
     <string name="today">Today</string>
     <string name="schedule">Schedule</string>
     <string name="history">History</string>

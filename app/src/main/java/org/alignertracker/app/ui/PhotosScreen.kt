@@ -59,10 +59,14 @@ fun PhotosScreen(snapshot: TrackerSnapshot, model: TrackerViewModel, busy: Boole
                 else model.discardCapture(uri)
             }
         }
+    val activeLocale =
+        androidx.core.os.ConfigurationCompat.getLocales(
+                androidx.compose.ui.platform.LocalConfiguration.current
+            )[0] ?: java.util.Locale.getDefault()
     val exporter =
         rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/html")) { uri
             ->
-            uri?.let { model.exportTimeLapse(context.contentResolver, it, selected) }
+            uri?.let { model.exportTimeLapse(context.contentResolver, it, selected, activeLocale) }
         }
     var exportPreview by remember { mutableStateOf(false) }
     val parsed = runCatching { LocalDate.parse(date) }.getOrNull()

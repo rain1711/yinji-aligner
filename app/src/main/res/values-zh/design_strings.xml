@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="current_wear_session">本次连续佩戴</string>
+    <string name="current_break_session">本次已摘除</string>
+    <string name="correct_missed_transition">漏打卡或记错时间？点此修正</string>
+    <string name="report_range">%1$s – %2$s</string>
+    <string name="report_coverage_count">共 %2$d 天中 %1$d 天有记录</string>
+    <string name="report_recorded_total">区间内总佩戴</string>
+    <string name="report_reading_help">统计规则说明</string>
+    <string name="report_no_record">暂无记录，佩戴时长未知</string>
+    <string name="report_wear_out">佩戴 %1$s · 摘除 %2$s</string>
+    <string name="report_tracked_duration">已追踪 %1$s</string>
+    <string name="report_goal_duration">医嘱目标：%1$s</string>
+    <string name="report_out_tracked">摘除 %1$s · 已追踪 %2$s</string>
+    <string name="report_goal_unknown">当日未设置医嘱目标</string>
+    <string name="watch_information">Wear OS 手表伴侣</string>
+</resources>

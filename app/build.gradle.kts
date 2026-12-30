@@ -11,11 +11,11 @@ android {
     compileSdk = 36
     sourceSets.getByName("main").java.srcDir("../wear-transport/src/main/kotlin")
     defaultConfig {
-        applicationId = "org.alignertracker.app"
+        applicationId = "org.yinji.aligner"
         minSdk = 26
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.1.2"
+        versionCode = 1
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
@@ -24,7 +24,12 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
-            it.systemProperty("maven.repo.local", rootProject.layout.projectDirectory.dir(".gradle/robolectric-maven").asFile.absolutePath)
+            val rootPath = rootProject.layout.projectDirectory.asFile
+            val robolectricRepo =
+                if (rootPath.absolutePath.all { ch -> ch.code < 128 })
+                    rootPath.resolve(".gradle/robolectric-maven")
+                else file("${System.getProperty("java.io.tmpdir")}/yinji-robolectric-maven")
+            it.systemProperty("maven.repo.local", robolectricRepo.absolutePath)
             it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
         }
     }

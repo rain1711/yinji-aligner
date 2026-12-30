@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="progress_window">近 %1$d 天</string>
+    <string name="progress_average">日均佩戴</string>
+    <string name="progress_unavailable">—</string>
+    <string name="progress_wait_complete">完整记录满 1 天后生成</string>
+    <plurals name="progress_average_basis">
+        <item quantity="other">基于 %1$d 个完整记录日（不含今日）</item>
+    </plurals>
+    <string name="progress_daily_wear">每日佩戴时长</string>
+    <string name="progress_recorded">完整记录日</string>
+    <string name="progress_incomplete">部分记录日</string>
+    <string name="progress_target">目标线</string>
+    <string name="progress_complete">完整记录日</string>
+    <string name="progress_missing">无记录</string>
+    <string name="progress_hours">小时</string>
+    <string name="progress_coverage">记录完整度</string>
+    <string name="progress_coverage_counts">%1$d 天完整 · %2$d 天部分 · %3$d 天无数据</string>
+    <string name="progress_target_days">有目标的 %2$d 个完整日中，达标 %1$d 天</string>
+    <string name="progress_tools">明细查看与 CSV 导出</string>
+    <string name="progress_export">导出全部历史（CSV）</string>
+    <string name="progress_day_description">%1$s。佩戴 %2$s，摘除 %3$s，%4$s，目标：%5$s。</string>
+    <string name="progress_chart_help">柱体高度表示当日已记录佩戴时长。斜纹表示包含今日在内的非完整记录日；底部短横线表示当日无数据；目标横线按各日当时保存的目标绘制。日均与达标率仅统计已结束的完整日。</string>
+</resources>

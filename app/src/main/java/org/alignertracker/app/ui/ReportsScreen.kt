@@ -219,7 +219,7 @@ fun ReportsScreen(
                 TextButton(
                     onClick = {
                         preview = false
-                        export.launch("aligner-report.csv")
+                        export.launch("yinji-report.csv")
                     }
                 ) {
                     Text(stringResource(R.string.choose_location))

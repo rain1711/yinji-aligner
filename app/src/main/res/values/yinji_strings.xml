@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="appearance_heading">Appearance &amp; language</string>
+    <string name="appearance_hint">Theme mode and display language</string>
+    <string name="theme_mode_label">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="language_label">Language</string>
+    <string name="language_system">System</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_en">English</string>
+
+    <string name="today_ring_worn_label">Worn today</string>
+    <string name="today_ring_goal_reached">Daily target reached</string>
+    <string name="today_ring_remaining_to_goal">%1$s left to target</string>
+    <string name="today_ring_no_target">No target set</string>
+    <string name="today_ring_percent">%1$d%%</string>
+    <string name="today_status_in_pill">Wearing · %1$s</string>
+    <string name="today_status_out_pill">Removed · %1$s</string>
+    <string name="today_break_budget_title">Break budget left</string>
+    <string name="today_break_budget_exceeded">Over by %1$s</string>
+    <string name="today_break_budget_none">Set target</string>
+    <string name="today_tray_card_title">Current tray</string>
+    <string name="today_tray_change_in">%1$d days left</string>
+    <string name="today_tray_change_today">Change today</string>
+    <string name="today_tray_change_overdue">Due to change</string>
+    <string name="today_tray_not_set">Tap to set</string>
+    <string name="today_out_reminder_tip">Remember to put your aligners back in after eating or brushing.</string>
+    <string name="today_timeline_title">24-hour timeline</string>
+
+    <string name="history_target_met_badge">Target reached</string>
+    <string name="history_target_missed_badge">Below target</string>
+    <string name="history_event_duration">Lasted %1$s</string>
+    <string name="history_event_ongoing">Ongoing · %1$s</string>
+
+    <string name="progress_goal_rate_title">Target hit rate</string>
+    <string name="progress_goal_rate_value">%1$d%%</string>
+    <string name="progress_goal_rate_sub">%1$d of %2$d full days</string>
+    <string name="progress_goal_met_legend">Target met</string>
+    <string name="progress_goal_below_legend">Below target</string>
+
+    <string name="schedule_progress_title">Current tray progress</string>
+    <string name="schedule_overall_progress">Overall progress %1$d%%</string>
+
+    <string name="onboarding_brand_tagline">Clear aligner wear &amp; progress tracker</string>
+    <string name="onboarding_feature_offline">100% offline · No account · Zero ads</string>
+    <string name="onboarding_choose_hint">Pick your current aligner state to begin right away</string>
+</resources>

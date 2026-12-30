@@ -305,7 +305,12 @@ class TrackerViewModel(
             _pendingRestore.value = candidate.snapshot
         }
 
-    fun exportTimeLapse(resolver: ContentResolver, uri: Uri, selected: Set<Long>) =
+    fun exportTimeLapse(
+        resolver: ContentResolver,
+        uri: Uri,
+        selected: Set<Long>,
+        locale: java.util.Locale = java.util.Locale.getDefault(),
+    ) =
         operate(Notice.EXPORTED) {
             val current = repository.snapshot()
             withContext(Dispatchers.IO) {
@@ -314,6 +319,7 @@ class TrackerViewModel(
                         current.photos.filter { it.id in selected },
                         requireNotNull(photoStore),
                         java.time.ZoneId.of(requireNotNull(current.plan).zoneId),
+                        locale,
                     )
                 resolver.openOutputStream(uri, "wt")?.use { it.write(html.toByteArray()) }
                     ?: error("Cannot open selected document")

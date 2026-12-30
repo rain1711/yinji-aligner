@@ -34,6 +34,7 @@ class TrackerWidget : AppWidgetProvider() {
 
     companion object {
         suspend fun refresh(context: Context) {
+            val localized = org.alignertracker.app.ui.DisplaySettings.wrapContext(context)
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, TrackerWidget::class.java))
             if (ids.isEmpty()) return
@@ -45,7 +46,7 @@ class TrackerWidget : AppWidgetProvider() {
                 val views = RemoteViews(context.packageName, R.layout.tracker_widget)
                 views.setTextViewText(
                     R.id.widget_state,
-                    context.getString(
+                    localized.getString(
                         when {
                             snapshot.plan == null -> R.string.widget_setup
                             snapshot.plan.completed -> R.string.widget_completed
@@ -56,11 +57,20 @@ class TrackerWidget : AppWidgetProvider() {
                 )
                 views.setTextViewText(
                     R.id.widget_action,
-                    context.getString(
+                    localized.getString(
                         if (active) {
                             if (wearing) R.string.widget_take_out else R.string.widget_put_in
                         } else R.string.widget_open
                     ),
+                )
+                views.setInt(
+                    R.id.widget_root,
+                    "setBackgroundResource",
+                    if (active && !wearing) R.drawable.widget_bg_out else R.drawable.widget_bg_in,
+                )
+                views.setTextColor(
+                    R.id.widget_state,
+                    if (active && !wearing) 0xFF9A3412.toInt() else 0xFF0C4A6E.toInt(),
                 )
                 val open =
                     PendingIntent.getActivity(
@@ -83,7 +93,7 @@ class TrackerWidget : AppWidgetProvider() {
 /** Explicit immutable commands carry the rendered revision, never an unqualified toggle. */
 class TrackerControlReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION) return
+        if (intent.action != controlAction(context)) return
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
@@ -113,7 +123,7 @@ class TrackerControlReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        private const val ACTION = "org.alignertracker.app.CONTROL"
+        private fun controlAction(context: Context) = "${context.packageName}.CONTROL"
 
         fun action(context: Context, snapshot: TrackerSnapshot, wearing: Boolean): PendingIntent {
             val identity =
@@ -123,7 +133,7 @@ class TrackerControlReceiver : BroadcastReceiver() {
                 context,
                 0,
                 Intent(context, TrackerControlReceiver::class.java)
-                    .setAction(ACTION)
+                    .setAction(controlAction(context))
                     .setData(Uri.parse("aligner-control:$command"))
                     .putExtra("command", command)
                     .putExtra("generation", snapshot.stateVersion.generation)

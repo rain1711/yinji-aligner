@@ -44,7 +44,7 @@
     <string name="error_backup_password_or_damage">The password is incorrect or the backup is damaged. Your existing data is unchanged.</string>
     <string name="error_backup_too_large">The backup is too large. Remove photos or export less content, then try again.</string>
     <string name="error_backup_version">This backup version or encryption setting is not supported by this app.</string>
-    <string name="error_backup_invalid">The selected file is not a valid Aligner Tracker backup. Your existing data is unchanged.</string>
+    <string name="error_backup_invalid">The selected file is not a valid Yinji / Aligner Tracker backup. Your existing data is unchanged.</string>
     <string name="error_backup_needs_archive">This JSON refers to photos. Import its complete portable archive instead.</string>
     <string name="error_backup_photo_missing">A backup photo is missing, damaged, unreadable, or has invalid dimensions. Your existing data is unchanged.</string>
     <string name="error_backup_local_photo">A private photo is missing or damaged. Existing records are unchanged; restore its complete archive or remove its record before exporting.</string>

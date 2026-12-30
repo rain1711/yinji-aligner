@@ -222,24 +222,25 @@ class ReminderScheduler(
                     Intent(context, MainActivity::class.java),
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
+            val localized = org.alignertracker.app.ui.DisplaySettings.wrapContext(context)
             val title =
-                if (kind == "break") context.getString(R.string.reminder_break_title)
+                if (kind == "break") localized.getString(R.string.reminder_break_title)
                 else
-                    context.getString(
+                    localized.getString(
                         if (kind == "appointment") R.string.reminder_appointment_title
                         else R.string.reminder_tray_title
                     )
             val body =
-                if (kind == "break") context.getString(R.string.reminder_break_body)
+                if (kind == "break") localized.getString(R.string.reminder_break_body)
                 else
-                    context.getString(
+                    localized.getString(
                         if (kind == "appointment") R.string.reminder_appointment_body
                         else R.string.reminder_tray_body
                     )
             val snapshot = repository.snapshot()
             val notification =
                 NotificationCompat.Builder(context, channel(kind))
-                    .setSmallIcon(R.drawable.ic_tracker)
+                    .setSmallIcon(R.drawable.ic_notification)
                     .addExtras(
                         android.os.Bundle().apply {
                             putString("tracker_reminder_key", candidate.key)
@@ -253,7 +254,7 @@ class ReminderScheduler(
                         if (snapshot.plan?.completed == false)
                             addAction(
                                 0,
-                                context.getString(
+                                localized.getString(
                                     if (snapshot.events.lastOrNull()?.wearing == true)
                                         R.string.widget_take_out
                                     else R.string.widget_put_in
@@ -267,12 +268,12 @@ class ReminderScheduler(
                     }
                     .addAction(
                         0,
-                        context.getString(R.string.reminder_snooze),
+                        localized.getString(R.string.reminder_snooze),
                         PendingIntent.getBroadcast(
                             context,
                             code(kind),
                             Intent(context, ReminderReceiver::class.java)
-                                .setAction("org.alignertracker.app.SNOOZE")
+                                .setAction("${context.packageName}.SNOOZE")
                                 .setData(
                                     android.net.Uri.parse(
                                         "aligner-snooze:" + android.net.Uri.encode(candidate.key)
@@ -288,8 +289,8 @@ class ReminderScheduler(
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setPublicVersion(
                         NotificationCompat.Builder(context, channel(kind))
-                            .setSmallIcon(R.drawable.ic_tracker)
-                            .setContentTitle(context.getString(R.string.reminder_private_title))
+                            .setSmallIcon(R.drawable.ic_notification)
+                            .setContentTitle(localized.getString(R.string.reminder_private_title))
                             .build()
                     )
                     .build()
@@ -344,7 +345,7 @@ class ReminderScheduler(
             context,
             code(kind),
             Intent(context, ReminderReceiver::class.java)
-                .setAction("org.alignertracker.app.REMINDER_$kind")
+                .setAction("${context.packageName}.REMINDER_$kind")
                 .putExtra("kind", kind)
                 .putExtra("key", key),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,

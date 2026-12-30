@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">隐迹</string>
+    <string name="tile_label">牙套状态</string>
+    <string name="tile_description">快速查看当前牙套佩戴状态并记录切换。</string>
+    <string name="complication_label">牙套佩戴</string>
+</resources>

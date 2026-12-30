@@ -1,28 +1,19 @@
 package org.alignertracker.app.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -40,7 +34,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.os.ConfigurationCompat
 import androidx.core.text.BidiFormatter
@@ -66,8 +62,8 @@ internal fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .semantics { isTraversalGroup = true }
             .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         content = content,
     )
 }
@@ -161,7 +157,9 @@ internal fun durationLabel(millis: Long): String {
 }
 
 internal fun formatDateForLocale(date: LocalDate, locale: Locale): String =
-    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+    if (DisplaySettings.isChinese(locale))
+        date.format(DateTimeFormatter.ofPattern("yyyy年M月d日", locale))
+    else date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 
 @Composable
 private fun currentLocale(): Locale =
@@ -177,12 +175,16 @@ internal fun readableDate(date: LocalDate): String {
 internal fun readableTime(at: Long, zone: ZoneId, includeDate: Boolean = true): String {
     val locale = currentLocale()
     val zoned = Instant.ofEpochMilli(at).atZone(zone)
+    if (DisplaySettings.isChinese(locale)) {
+        val pattern = if (includeDate) "M月d日 HH:mm" else "HH:mm"
+        return zoned.format(DateTimeFormatter.ofPattern(pattern, locale))
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     val pattern =
         android.text.format.DateFormat.getBestDateTimePattern(
             locale,
             (if (includeDate) "yMMMd" else "") +
-                if (android.text.format.DateFormat.is24HourFormat(context)) "Hms" else "hms",
+                if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "hm",
         )
     return BidiFormatter.getInstance(locale)
         .unicodeWrap(zoned.format(DateTimeFormatter.ofPattern(pattern, locale)))
@@ -234,73 +236,136 @@ internal fun parseUserHours(value: String): Int? {
 fun OnboardingScreen(busy: Boolean, onStart: (Boolean, String) -> Unit, onImport: () -> Unit) {
     var zone by rememberSaveable { mutableStateOf(ZoneId.systemDefault().id) }
     var wearing by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val yinji = YinjiTheme.colors
+    val colors = MaterialTheme.colorScheme
     ScreenColumn {
-        Heading(R.string.quick_start_title)
-        Text(stringResource(R.string.quick_start_body))
-        Section(R.string.setup_state) {
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Brand Hero Header
+        YinjiCard(
+            shape = RoundedCornerShape(26.dp),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 24.dp),
+        ) {
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.ic_tracker),
+                    contentDescription = stringResource(R.string.app_name),
+                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)),
+                )
+                Text(
+                    stringResource(R.string.quick_start_title),
+                    style = MaterialTheme.typography.headlineMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(R.string.onboarding_brand_tagline),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Surface(shape = CircleShape, color = yinji.wearingContainer) {
+                    Text(
+                        stringResource(R.string.onboarding_feature_offline),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = yinji.onWearingContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+
+        // State picker card
+        YinjiCard(shape = RoundedCornerShape(24.dp)) {
+            Text(
+                stringResource(R.string.setup_state),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                stringResource(R.string.onboarding_choose_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (state in listOf(true, false)) {
                     val selected = wearing == state
+                    val accent = if (state) yinji.wearing else yinji.removed
+                    val container = if (state) yinji.wearingContainer else yinji.removedContainer
+                    val border = if (state) yinji.wearingBorder else yinji.removedBorder
+                    val cardShape = RoundedCornerShape(16.dp)
                     Surface(
-                        color =
-                            if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.surface,
-                        shape = MaterialTheme.shapes.small,
+                        color = if (selected) container else colors.surface,
+                        shape = cardShape,
                         border =
-                            androidx.compose.foundation.BorderStroke(
-                                1.dp,
-                                if (selected) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant,
+                            BorderStroke(
+                                if (selected) 1.8.dp else 1.dp,
+                                if (selected) accent else colors.outlineVariant,
                             ),
                     ) {
                         Row(
                             Modifier.fillMaxWidth()
+                                .clip(cardShape)
                                 .selectable(
                                     selected,
                                     enabled = !busy,
                                     role = Role.RadioButton,
                                     onClick = { wearing = state },
                                 )
-                                .heightIn(min = 64.dp)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .heightIn(min = 68.dp)
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            RadioButton(selected = selected, onClick = null, enabled = !busy)
+                            RadioButton(
+                                selected = selected,
+                                onClick = null,
+                                enabled = !busy,
+                                colors = RadioButtonDefaults.colors(selectedColor = accent),
+                            )
                             Text(
                                 stringResource(
                                     if (state) R.string.state_in else R.string.state_out
                                 ),
                                 style = MaterialTheme.typography.titleMedium,
+                                color = if (selected) accent else colors.onSurface,
+                                modifier = Modifier.weight(1f),
                             )
+                            AlignerStatusIllustration(wearing = state, compact = true)
                         }
                     }
                 }
             }
-            if (wearing == null)
-                Text(
-                    stringResource(R.string.choose_tracking_state),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
             Text(
                 stringResource(R.string.setup_coverage),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
             )
             Button(
                 onClick = { wearing?.let { onStart(it, zone) } },
                 enabled = !busy && wearing != null,
-                shape = MaterialTheme.shapes.small,
+                shape = RoundedCornerShape(16.dp),
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = if (wearing == false) yinji.removed else yinji.wearing,
+                        contentColor = Color.White,
+                    ),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
-                Text(stringResource(if (busy) R.string.saving else R.string.setup_start))
+                Text(
+                    stringResource(if (busy) R.string.saving else R.string.setup_start),
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
         }
-        HorizontalDivider()
+
         OutlinedButton(
-            shape = MaterialTheme.shapes.small,
+            shape = RoundedCornerShape(16.dp),
             onClick = onImport,
             enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         ) {
             Text(stringResource(R.string.setup_import))
         }
@@ -323,6 +388,7 @@ internal fun Totals(
     showCurrentNote: Boolean = false,
     wearGoalBelowBar: Boolean = false,
     timelineSnapshot: TrackerSnapshot? = null,
+    showTopWornRow: Boolean = !wearGoalBelowBar,
 ) {
     val date = LocalDate.parse(summary.date)
     val elapsed =
@@ -332,8 +398,8 @@ internal fun Totals(
             )
             .toMillis()
             .coerceAtLeast(0)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!wearGoalBelowBar) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (showTopWornRow) {
             SummaryRow(
                 R.string.worn,
                 if (summary.trackedMillis == 0L) stringResource(R.string.report_no_record)
@@ -344,19 +410,25 @@ internal fun Totals(
         if (timelineSnapshot != null) HistoryDayTimeline(timelineSnapshot, date, now, zone)
         else BreakdownBar(summary, now, zone)
         if (wearGoalBelowBar) TodayWearGoal(summary)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        val colon = if (DisplaySettings.isChinese(currentLocale())) "：" else ": "
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             Text(
                 stringResource(R.string.removed) +
-                    ": " +
+                    colon +
                     if (summary.trackedMillis == 0L) stringResource(R.string.report_no_record)
                     else compactDuration(summary.removedMillis),
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 stringResource(R.string.untracked) +
-                    ": " +
+                    colon +
                     compactDuration((elapsed - summary.trackedMillis).coerceAtLeast(0)),
                 style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         if (timelineSnapshot != null) HistoryBarLegend()
@@ -397,12 +469,7 @@ internal fun SummaryRow(@StringRes label: Int, value: String, prominent: Boolean
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(
-                    value,
-                    Modifier.weight(1.15f),
-                    style = valueStyle,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                )
+                Text(value, Modifier.weight(1.15f), style = valueStyle, textAlign = TextAlign.End)
             }
         }
     }
@@ -463,6 +530,8 @@ fun TodayScreen(
     val zone = ZoneId.of(plan.zoneId)
     val wearing = WearMath.isWearing(snapshot)
     val summary = WearMath.summarize(snapshot, now.atZone(zone).toLocalDate(), now)
+    val yinji = YinjiTheme.colors
+    val colors = MaterialTheme.colorScheme
     val uiPreferences =
         androidx.compose.ui.platform.LocalContext.current.getSharedPreferences(
             "presentation",
@@ -474,139 +543,171 @@ fun TodayScreen(
                 uiPreferences.getLong("detailsDismissedFor", -1L) == plan.trackingStartedAt
             )
         }
+    val actionButtonColor by
+        animateColorAsState(
+            targetValue = if (wearing) yinji.removed else yinji.wearing,
+            animationSpec = tween(300),
+            label = "todayActionColor",
+        )
     BoxWithConstraints(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
         val compact = maxHeight / LocalDensity.current.fontScale < 250.dp
         Column(Modifier.fillMaxSize()) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
+                Modifier.weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 18.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                if (!compact)
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            readableDate(now.atZone(zone).toLocalDate()),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface,
-                ) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (plan.completed || snapshot.events.isEmpty()) {
-                            Text(
-                                stringResource(
-                                    if (plan.completed) R.string.completed_title
-                                    else R.string.status_unavailable
-                                ),
-                                style = MaterialTheme.typography.headlineLarge,
-                                modifier = Modifier.semantics { heading() },
-                            )
-                        } else {
-                            AlignerStatusIllustration(wearing)
-                        }
-                        if (plan.completed) Text(stringResource(R.string.completed_body))
-                        else
-                            snapshot.events.lastOrNull()?.let { event ->
-                                Text(
-                                    stringResource(
-                                        if (wearing) R.string.current_wear_session
-                                        else R.string.current_break_session
-                                    ),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                )
-                                Text(
-                                    if (snapshot.trackingGaps.any { it.endAt > event.at })
-                                        stringResource(R.string.clock_duration_uncertain)
-                                    else durationLabel(now.toEpochMilli() - event.at),
-                                    style = MaterialTheme.typography.displaySmall,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                )
-                                Text(
-                                    stringResource(
-                                        R.string.state_since,
-                                        readableTime(event.at, zone),
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                )
-                            }
-                    }
+                if (!compact) {
+                    Text(
+                        readableDate(now.atZone(zone).toLocalDate()),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.onSurfaceVariant,
+                    )
                 }
-                if (compact && !plan.completed)
+
+                // 1. Hero Circular Wear Gauge Card
+                TodayHeroCard(
+                    snapshot = snapshot,
+                    summary = summary,
+                    now = now,
+                    zone = zone,
+                    wearing = wearing,
+                )
+
+                // 2. Dual Quick Metric Cards (Break Budget + Current Tray)
+                if (!plan.completed) {
+                    TodayQuickMetricsRow(
+                        snapshot = snapshot,
+                        summary = summary,
+                        now = now,
+                        zone = zone,
+                        onDetails = onDetails,
+                    )
+                }
+
+                if (compact && !plan.completed) {
                     TextButton(onClick = onCorrect, enabled = !busy) {
                         Text(stringResource(R.string.correct_missed_transition))
                     }
-                HorizontalDivider()
-                Section(R.string.today_summary) {
+                }
+
+                // 3. Today 24-Hour Timeline Card
+                YinjiCard(shape = RoundedCornerShape(22.dp)) {
+                    Text(
+                        stringResource(R.string.today_timeline_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
                     Totals(
-                        summary,
-                        now,
-                        zone,
-                        !plan.completed,
-                        wearGoalBelowBar = true,
+                        summary = summary,
+                        now = now,
+                        zone = zone,
+                        showCurrentNote = !plan.completed,
+                        wearGoalBelowBar = false,
                         timelineSnapshot = snapshot,
+                        showTopWornRow = false,
                     )
                 }
+
+                // 4. Optional treatment details setup card
                 if (
                     !detailsDismissed &&
                         !plan.completed &&
                         (plan.dailyGoalMinutes == null || !plan.hasSchedule)
                 ) {
-                    HorizontalDivider()
-                    Section(R.string.optional_details_invitation) {
+                    YinjiCard(
+                        containerColor = yinji.wearingContainer.copy(alpha = 0.5f),
+                        borderColor = yinji.wearingBorder,
+                        shape = RoundedCornerShape(20.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.optional_details_invitation),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = yinji.onWearingContainer,
+                            modifier = Modifier.semantics { heading() },
+                        )
                         Text(
                             stringResource(R.string.optional_details_help),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
                         )
-                        TextButton(onClick = onDetails) {
-                            Text(stringResource(R.string.add_treatment_details))
-                        }
-                        TextButton(
-                            onClick = {
-                                detailsDismissed = true
-                                uiPreferences
-                                    .edit()
-                                    .putLong("detailsDismissedFor", plan.trackingStartedAt)
-                                    .apply()
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilledTonalButton(
+                                onClick = onDetails,
+                                shape = RoundedCornerShape(12.dp),
+                                colors =
+                                    ButtonDefaults.filledTonalButtonColors(
+                                        containerColor = yinji.wearing,
+                                        contentColor = Color.White,
+                                    ),
+                            ) {
+                                Text(stringResource(R.string.add_treatment_details))
                             }
+                            TextButton(
+                                onClick = {
+                                    detailsDismissed = true
+                                    uiPreferences
+                                        .edit()
+                                        .putLong("detailsDismissedFor", plan.trackingStartedAt)
+                                        .apply()
+                                }
+                            ) {
+                                Text(stringResource(R.string.not_now))
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+
+            // Pinned Dual-Color Action Dock
+            if (!plan.completed) {
+                Surface(color = yinji.cardSurface, shadowElevation = 0.dp) {
+                    Column(Modifier.fillMaxWidth()) {
+                        HorizontalDivider(color = yinji.cardBorder)
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
                         ) {
-                            Text(stringResource(R.string.not_now))
+                            Button(
+                                shape = RoundedCornerShape(16.dp),
+                                onClick = { onToggle(!wearing) },
+                                enabled = !busy,
+                                colors =
+                                    ButtonDefaults.buttonColors(
+                                        containerColor = actionButtonColor,
+                                        contentColor = Color.White,
+                                    ),
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                            ) {
+                                Text(
+                                    stringResource(
+                                        if (busy) R.string.saving
+                                        else if (wearing) R.string.take_out else R.string.put_in
+                                    ),
+                                    style =
+                                        MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.SemiBold
+                                        ),
+                                )
+                            }
+                            if (!compact) {
+                                TextButton(
+                                    onClick = onCorrect,
+                                    enabled = !busy,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp),
+                                ) {
+                                    Text(
+                                        stringResource(R.string.correct_missed_transition),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
-            if (!plan.completed)
-                Surface(color = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                        Button(
-                            shape = MaterialTheme.shapes.small,
-                            onClick = { onToggle(!wearing) },
-                            enabled = !busy,
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (busy) R.string.saving
-                                    else if (wearing) R.string.take_out else R.string.put_in
-                                )
-                            )
-                        }
-                        if (!compact)
-                            TextButton(
-                                onClick = onCorrect,
-                                enabled = !busy,
-                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) {
-                                Text(stringResource(R.string.correct_missed_transition))
-                            }
-                    }
-                }
         }
     }
 }
@@ -624,29 +725,40 @@ fun ScheduleScreen(
     val due = WearMath.nextChangeDate(snapshot)
     val lastTray = plan.hasSchedule && plan.currentTray == plan.totalTrays
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val yinji = YinjiTheme.colors
     ScreenColumn {
         Heading(R.string.plan_heading)
         if (plan.completed) {
-            Text(
-                stringResource(R.string.completed_title),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(stringResource(R.string.completed_body))
+            YinjiCard {
+                Text(
+                    stringResource(R.string.completed_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(
+                    stringResource(R.string.completed_body),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         } else if (due == null) {
-            Text(
-                stringResource(R.string.schedule_plan_next),
-                style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(stringResource(R.string.schedule_missing_details))
-            if (plan.currentTray != null)
-                Text(trayLabel(plan), style = MaterialTheme.typography.titleMedium)
-            Button(
-                onClick = onDetails,
-                enabled = !busy,
-                shape = MaterialTheme.shapes.small,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            ) {
-                Text(stringResource(R.string.edit_treatment_details))
+            YinjiCard(shape = RoundedCornerShape(24.dp)) {
+                Text(
+                    stringResource(R.string.schedule_plan_next),
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+                Text(
+                    stringResource(R.string.schedule_missing_details),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (plan.currentTray != null)
+                    Text(trayLabel(plan), style = MaterialTheme.typography.titleMedium)
+                Button(
+                    onClick = onDetails,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                ) {
+                    Text(stringResource(R.string.edit_treatment_details))
+                }
             }
         } else {
             ScheduleNextChange(plan, due, now, lastTray)
@@ -654,30 +766,44 @@ fun ScheduleScreen(
                 stringResource(R.string.schedule_estimate_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
-            if (plan.hasSchedule)
+            if (plan.hasSchedule) {
                 Button(
                     onClick = if (lastTray) onComplete else onAdvance,
                     enabled = !busy,
-                    shape = MaterialTheme.shapes.small,
+                    shape = RoundedCornerShape(16.dp),
+                    colors =
+                        ButtonDefaults.buttonColors(
+                            containerColor = yinji.wearing,
+                            contentColor = Color.White,
+                        ),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 ) {
                     Text(
                         stringResource(
                             if (lastTray) R.string.complete_action else R.string.advance_tray
-                        )
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
                     )
                 }
-            TextButton(
+            }
+            OutlinedButton(
                 onClick = onDetails,
                 enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             ) {
                 Text(stringResource(R.string.edit_treatment_details))
             }
             val following = WearMath.futureTrayStarts(snapshot).drop(1)
-            if (following.isNotEmpty())
-                Section(R.string.schedule_after_next) {
+            if (following.isNotEmpty()) {
+                YinjiCard(shape = RoundedCornerShape(22.dp)) {
+                    Text(
+                        stringResource(R.string.schedule_after_next),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
                     (if (expanded) following else following.take(3)).forEach { (tray, startDate) ->
                         TrayMilestone(
                             stringResource(R.string.tray_number_only, tray),
@@ -699,18 +825,21 @@ fun ScheduleScreen(
                         Text(
                             stringResource(R.string.future_more),
                             style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                 }
+            }
         }
         if (snapshot.trayHistory.isNotEmpty()) {
-            HorizontalDivider()
-            DetailsDisclosure(R.string.actual_tray_history) {
-                snapshot.trayHistory.takeLast(4).forEach { entry ->
-                    TrayMilestone(
-                        stringResource(R.string.tray_number_only, entry.trayNumber),
-                        readableDate(LocalDate.parse(entry.startedOn)),
-                        false,
-                    )
+            YinjiCard(shape = RoundedCornerShape(22.dp)) {
+                DetailsDisclosure(R.string.actual_tray_history) {
+                    snapshot.trayHistory.takeLast(4).forEach { entry ->
+                        TrayMilestone(
+                            stringResource(R.string.tray_number_only, entry.trayNumber),
+                            readableDate(LocalDate.parse(entry.startedOn)),
+                            false,
+                        )
+                    }
                 }
             }
         }
@@ -724,18 +853,27 @@ fun HistoryScreen(snapshot: TrackerSnapshot, now: Instant, busy: Boolean, onEdit
     val today = now.atZone(zone).toLocalDate()
     var selected by rememberSaveable(plan.trackingStartedAt) { mutableStateOf(today.toString()) }
     var dateEntry by rememberSaveable { mutableStateOf(false) }
-    var dateDraft by rememberSaveable { mutableStateOf("") }
-    var dateInvalid by rememberSaveable { mutableStateOf(false) }
-    val compactDate =
-        LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 360
-    val dateContext = androidx.compose.ui.platform.LocalContext.current
     val date = LocalDate.parse(selected)
     val summary = WearMath.summarize(snapshot, date, now)
     val events =
         snapshot.events.filter { Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() == date }
+    val yinji = YinjiTheme.colors
+    val colors = MaterialTheme.colorScheme
+    val goalMet =
+        summary.trackedMillis > 0L &&
+            summary.goalMinutes != null &&
+            summary.wornMillis >= summary.goalMinutes * 60_000L
+    val showGoalBadge = summary.trackedMillis > 0L && summary.goalMinutes != null
+    val activeEndAt = plan.completedAt?.let { minOf(it, now.toEpochMilli()) } ?: now.toEpochMilli()
+
     ScreenColumn {
         Heading(R.string.history_heading)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+        // Date Picker Capsule Card
+        YinjiCard(
+            shape = RoundedCornerShape(20.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = { selected = date.minusDays(1).toString() },
@@ -755,6 +893,7 @@ fun HistoryScreen(snapshot: TrackerSnapshot, now: Instant, busy: Boolean, onEdit
                         Text(
                             stringResource(R.string.choose_date),
                             style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant,
                         )
                     }
                 }
@@ -765,29 +904,103 @@ fun HistoryScreen(snapshot: TrackerSnapshot, now: Instant, busy: Boolean, onEdit
                     TrackerChevron(forward = true, description = stringResource(R.string.next_day))
                 }
             }
-            if (summary.trackedMillis == 0L) Text(stringResource(R.string.no_tracking))
+        }
+
+        // Day Summary & Timeline Card
+        YinjiCard(shape = RoundedCornerShape(22.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.worn),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Text(
+                        if (summary.trackedMillis == 0L) stringResource(R.string.report_no_record)
+                        else compactDuration(summary.wornMillis),
+                        style =
+                            MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.Bold
+                            ),
+                    )
+                }
+                if (showGoalBadge) {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (goalMet) yinji.goalMetContainer else yinji.removedContainer,
+                    ) {
+                        Text(
+                            stringResource(
+                                if (goalMet) R.string.history_target_met_badge
+                                else R.string.history_target_missed_badge
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color =
+                                if (goalMet) yinji.onGoalMetContainer else yinji.onRemovedContainer,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        )
+                    }
+                }
+            }
+            if (summary.trackedMillis == 0L) {
+                Text(
+                    stringResource(R.string.no_tracking),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
             Totals(
-                summary,
-                now,
-                zone,
-                date == today && !plan.completed,
+                summary = summary,
+                now = now,
+                zone = zone,
+                showCurrentNote = date == today && !plan.completed,
                 timelineSnapshot = snapshot,
+                showTopWornRow = false,
             )
         }
-        Section(R.string.events_heading) {
-            if (events.isEmpty()) Text(stringResource(R.string.no_changes))
-            Column {
-                events.forEachIndexed { index, event ->
-                    HistoryEventRow(
-                        event = event,
-                        zone = zone,
-                        first = index == 0,
-                        last = index == events.lastIndex,
-                        initial = event.id == snapshot.events.firstOrNull()?.id,
-                        completed = plan.completed,
-                        busy = busy,
-                        onEdit = { onEdit(event.id) },
-                    )
+
+        // State Changes Timeline Card
+        YinjiCard(shape = RoundedCornerShape(22.dp)) {
+            Text(
+                stringResource(R.string.events_heading),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (events.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_changes),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+            } else {
+                Column {
+                    events.forEachIndexed { index, event ->
+                        val globalIndex = snapshot.events.indexOfFirst { it.id == event.id }
+                        val nextEvent = snapshot.events.getOrNull(globalIndex + 1)
+                        val isLatest = nextEvent == null && !plan.completed
+                        val segEnd = nextEvent?.at ?: activeEndAt
+                        val hasGap =
+                            snapshot.trackingGaps.any { it.endAt > event.at && it.startAt < segEnd }
+                        val segMillis =
+                            if (!hasGap && segEnd >= event.at) segEnd - event.at else null
+                        HistoryEventRow(
+                            event = event,
+                            zone = zone,
+                            first = index == 0,
+                            last = index == events.lastIndex,
+                            initial = event.id == snapshot.events.firstOrNull()?.id,
+                            completed = plan.completed,
+                            busy = busy,
+                            onEdit = { onEdit(event.id) },
+                            segmentDurationMillis = segMillis,
+                            isOngoing = isLatest,
+                        )
+                    }
                 }
             }
         }
@@ -829,37 +1042,34 @@ fun ProgressScreen(snapshot: TrackerSnapshot, now: Instant) {
                             .toMillis()
                     date < today && it.trackedMillis == fullDay && it.goalMinutes != null
                 }
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text(
-                        stringResource(R.string.progress_period, period),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() },
+            YinjiCard {
+                Text(
+                    stringResource(R.string.progress_period, period),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (recorded.isEmpty()) Text(stringResource(R.string.no_progress))
+                else {
+                    Metric(
+                        R.string.average_recorded,
+                        durationLabel(recorded.sumOf { it.wornMillis } / recorded.size),
                     )
-                    if (recorded.isEmpty()) Text(stringResource(R.string.no_progress))
-                    else {
-                        Metric(
-                            R.string.average_recorded,
-                            durationLabel(recorded.sumOf { it.wornMillis } / recorded.size),
-                        )
-                        Text(stringResource(R.string.days_with_data, recorded.size, period))
-                        Text(
-                            stringResource(
-                                R.string.full_days,
-                                fullyTracked.count {
-                                    it.goalMinutes?.let { goal ->
-                                        it.wornMillis >= goal * 60_000L
-                                    } == true
-                                },
-                                fullyTracked.size,
-                            )
-                        )
-                    }
+                    Text(stringResource(R.string.days_with_data, recorded.size, period))
                     Text(
-                        stringResource(R.string.progress_description),
-                        style = MaterialTheme.typography.bodySmall,
+                        stringResource(
+                            R.string.full_days,
+                            fullyTracked.count {
+                                it.goalMinutes?.let { goal -> it.wornMillis >= goal * 60_000L } ==
+                                    true
+                            },
+                            fullyTracked.size,
+                        )
                     )
                 }
+                Text(
+                    stringResource(R.string.progress_description),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
         Text(stringResource(R.string.progress_goal_policy))
@@ -875,7 +1085,6 @@ internal fun EditEventDialog(
     onSave: (Long) -> Unit,
 ) {
     val zone = ZoneId.of(snapshot.plan!!.zoneId)
-    val original = Instant.ofEpochMilli(event.at).atZone(zone)
     var value by rememberSaveable(event.id) { mutableStateOf<Long?>(event.at) }
     var invalid by rememberSaveable(event.id) { mutableStateOf(false) }
     val index = snapshot.events.indexOfFirst { it.id == event.id }

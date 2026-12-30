@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dismiss_notice">关闭提示</string>
+    <string name="edit_transition_accessibility">修改时间：%1$s，%2$s</string>
+    <string name="dated_photo_accessibility">进度照片，%1$s。%2$s</string>
+    <string name="photo_no_caption">无备注</string>
+    <string name="select_photo_accessibility">选择用于对比或导出：%1$s</string>
+    <string name="delete_photo_accessibility">删除 %1$s</string>
+    <string name="photo_show_all">查看全部照片</string>
+    <string name="note_record_accessibility">笔记，%1$s。%2$s</string>
+    <string name="appointment_record_accessibility">复诊，%1$s，%2$s</string>
+    <string name="edit_record_accessibility">编辑 %1$s</string>
+    <string name="delete_record_accessibility">删除 %1$s</string>
+    <string name="record_action_accessibility">%1$s：%2$s</string>
+    <string name="appointment_completed_state">已完成</string>
+    <string name="appointment_upcoming_state">待复诊</string>
+    <string name="journal_note_text">日记备注</string>
+    <string name="appointment_note_text">复诊备注（可选）</string>
+    <string name="save_journal_note">保存笔记</string>
+    <string name="save_correction">保存补录</string>
+    <string name="journal_date_invalid">请输入 1970 至 2100 年间的有效日期（YYYY-MM-DD）。</string>
+    <string name="title_required">请输入复诊主题。</string>
+    <string name="appointment_duration_invalid">请输入 1 到 1440 分钟之间的时长。</string>
+    <string name="appointment_reminder_invalid">请输入 0 到 10080 分钟，或留空表示不提醒。</string>
+    <string name="phase_name_required">请输入阶段名称。</string>
+    <string name="tray_count_invalid">请输入 1 到 1000 之间的整数。</string>
+    <string name="tray_days_invalid">请输入 1 到 365 之间的天数。</string>
+    <string name="appointment_time_invalid">请选择有效的日期与时间。若遇重复时刻请选择具体时次。</string>
+    <string name="password_short">新备份密码至少需要 12 个字符。</string>
+    <string name="password_mismatch">两次输入的密码不一致。</string>
+    <string name="current_tray_invalid">当前副数须在 1 与总副数之间。</string>
+    <string name="goal_hours_invalid">请输入大于 0 且不超过 24 小时的整分钟数。</string>
+</resources>

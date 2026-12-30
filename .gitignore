@@ -18,3 +18,7 @@ __pycache__/
 
 # fastlane run reports
 fastlane/report.xml
+
+# Project-local isolated build tooling & local signing artifacts
+.tooling/
+release-output/

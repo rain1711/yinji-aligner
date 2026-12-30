@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_setup">打开隐迹开始记录</string>
+    <string name="widget_completed">本阶段已完成</string>
+    <string name="widget_in">牙套佩戴中</string>
+    <string name="widget_out">牙套已摘除</string>
+    <string name="widget_open">打开隐迹</string>
+    <string name="widget_take_out">摘下牙套</string>
+    <string name="widget_put_in">戴上牙套</string>
+    <string name="widget_description">快速查看当前牙套状态并一键切换佩戴或摘除。</string>
+    <string name="reminder_snooze">10 分钟后再提醒</string>
+    <string name="channel_appointments">复诊提醒</string>
+    <string name="reminder_appointment_title">即将到复诊时间</string>
+    <string name="reminder_appointment_body">打开隐迹查看你的复诊预约详情。</string>
+</resources>

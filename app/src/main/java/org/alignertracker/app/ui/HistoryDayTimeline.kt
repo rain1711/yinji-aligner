@@ -5,9 +5,13 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -15,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import java.time.*
@@ -91,6 +96,7 @@ internal fun HistoryDayTimeline(
     val start = date.atStartOfDay(zone).toInstant().toEpochMilli()
     val end = date.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val colors = MaterialTheme.colorScheme
+    val yinji = YinjiTheme.colors
     val labels =
         listOf(R.string.state_in, R.string.state_out, R.string.untracked, R.string.future_time)
             .map { stringResource(it) }
@@ -98,10 +104,13 @@ internal fun HistoryDayTimeline(
     val nowText =
         textMeasurer.measure(
             stringResource(R.string.timeline_now),
-            MaterialTheme.typography.labelSmall.copy(color = colors.onSurface),
+            MaterialTheme.typography.labelSmall.copy(
+                color = yinji.wearing,
+                fontWeight = FontWeight.SemiBold,
+            ),
         )
     val isToday = date == now.atZone(zone).toLocalDate()
-    val labelSpace = with(LocalDensity.current) { nowText.size.height.toDp() } + 6.dp
+    val labelSpace = with(LocalDensity.current) { nowText.size.height.toDp() } + 8.dp
     val barHeight = maxOf(28.dp, with(LocalDensity.current) { nowText.size.height.toDp() } + 12.dp)
     val description = stringResource(R.string.history_timeline)
     val intervalDescriptions =
@@ -117,7 +126,7 @@ internal fun HistoryDayTimeline(
         Modifier.clearAndSetSemantics {
             contentDescription = description + ". " + intervalDescriptions.joinToString(". ")
         },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(
             stringResource(R.string.history_timeline),
@@ -125,60 +134,93 @@ internal fun HistoryDayTimeline(
             color = colors.onSurfaceVariant,
         )
         Canvas(Modifier.fillMaxWidth().height(barHeight + if (isToday) labelSpace else 0.dp)) {
-            val top = if (isToday) labelSpace.toPx() else 3.dp.toPx()
-            val bottom = size.height - 3.dp.toPx()
-            spans.forEach { span ->
-                val left = size.width * (span.start - start).toFloat() / (end - start)
-                val width = size.width * (span.end - span.start).toFloat() / (end - start)
-                clipRect(left, top, left + width, bottom) {
-                    when (span.state) {
-                        HistoryTimeState.IN ->
-                            drawRect(colors.primary, Offset(left, top), Size(width, bottom - top))
-                        HistoryTimeState.OUT -> {
-                            drawRect(
-                                colors.surfaceContainerHigh,
-                                Offset(left, top),
-                                Size(width, bottom - top),
-                            )
-                            val stroke = minOf(1.5.dp.toPx(), width)
-                            drawRect(
-                                colors.onSurfaceVariant,
-                                Offset(left + stroke / 2, top + stroke / 2),
-                                Size((width - stroke).coerceAtLeast(0f), bottom - top - stroke),
-                                style = Stroke(stroke),
-                            )
-                        }
-                        HistoryTimeState.UNTRACKED -> {
-                            drawRect(colors.surface, Offset(left, top), Size(width, bottom - top))
-                            var x = left + 3.dp.toPx()
-                            while (x < left + width) {
-                                drawCircle(
-                                    colors.onSurfaceVariant,
-                                    1.dp.toPx(),
-                                    Offset(x, (top + bottom) / 2),
+            val top = if (isToday) labelSpace.toPx() else 2.dp.toPx()
+            val bottom = size.height - 2.dp.toPx()
+            val corner = 8.dp.toPx()
+            val barClip =
+                Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            left = 0f,
+                            top = top,
+                            right = size.width,
+                            bottom = bottom,
+                            cornerRadius = CornerRadius(corner, corner),
+                        )
+                    )
+                }
+            clipPath(barClip) {
+                // Soft background rail
+                drawRect(
+                    color = yinji.ringTrack.copy(alpha = 0.55f),
+                    topLeft = Offset(0f, top),
+                    size = Size(size.width, bottom - top),
+                )
+                spans.forEach { span ->
+                    val left = size.width * (span.start - start).toFloat() / (end - start)
+                    val width = size.width * (span.end - span.start).toFloat() / (end - start)
+                    clipRect(left, top, left + width, bottom) {
+                        when (span.state) {
+                            HistoryTimeState.IN ->
+                                drawRect(
+                                    yinji.wearing,
+                                    Offset(left, top),
+                                    Size(width, bottom - top),
                                 )
-                                x += 6.dp.toPx()
+                            HistoryTimeState.OUT -> {
+                                drawRect(
+                                    yinji.removedContainer,
+                                    Offset(left, top),
+                                    Size(width, bottom - top),
+                                )
+                                val stroke = minOf(1.6.dp.toPx(), width)
+                                drawRect(
+                                    yinji.removed,
+                                    Offset(left + stroke / 2, top + stroke / 2),
+                                    Size((width - stroke).coerceAtLeast(0f), bottom - top - stroke),
+                                    style = Stroke(stroke),
+                                )
                             }
-                            drawRect(
-                                colors.outline,
-                                Offset(left, top),
-                                Size(width, bottom - top),
-                                style = Stroke(1.dp.toPx()),
-                            )
-                        }
-                        HistoryTimeState.FUTURE -> {
-                            drawLine(
-                                colors.outline,
-                                Offset(left, (top + bottom) / 2),
-                                Offset(left + width, (top + bottom) / 2),
-                                1.dp.toPx(),
-                            )
+                            HistoryTimeState.UNTRACKED -> {
+                                drawRect(
+                                    yinji.cardSurface,
+                                    Offset(left, top),
+                                    Size(width, bottom - top),
+                                )
+                                var x = left + 3.5.dp.toPx()
+                                while (x < left + width) {
+                                    drawCircle(
+                                        colors.outline,
+                                        1.1.dp.toPx(),
+                                        Offset(x, (top + bottom) / 2),
+                                    )
+                                    x += 6.dp.toPx()
+                                }
+                                drawRect(
+                                    colors.outlineVariant,
+                                    Offset(left, top),
+                                    Size(width, bottom - top),
+                                    style = Stroke(1.dp.toPx()),
+                                )
+                            }
+                            HistoryTimeState.FUTURE -> {
+                                drawLine(
+                                    colors.outlineVariant,
+                                    Offset(left, (top + bottom) / 2),
+                                    Offset(left + width, (top + bottom) / 2),
+                                    1.2.dp.toPx(),
+                                )
+                            }
                         }
                     }
                 }
             }
             if (isToday) {
-                val x = size.width * (now.toEpochMilli() - start).toFloat() / (end - start)
+                val x =
+                    (size.width * (now.toEpochMilli() - start).toFloat() / (end - start)).coerceIn(
+                        1.dp.toPx(),
+                        size.width - 1.dp.toPx(),
+                    )
                 drawText(
                     nowText,
                     topLeft =
@@ -191,11 +233,12 @@ internal fun HistoryDayTimeline(
                         ),
                 )
                 drawLine(
-                    colors.onSurface,
+                    yinji.wearing,
                     Offset(x, nowText.size.height + 2.dp.toPx()),
                     Offset(x, bottom),
-                    1.dp.toPx(),
+                    1.6.dp.toPx(),
                 )
+                drawCircle(yinji.wearing, 2.8.dp.toPx(), Offset(x, top))
             }
         }
         BoxWithConstraints {

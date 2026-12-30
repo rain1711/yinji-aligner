@@ -28,7 +28,7 @@ class TrackerControlsTest {
                 .use { it.readBytes().toString(Charsets.UTF_8).trim().toInt() }
         android.os.ParcelFileDescriptor.AutoCloseInputStream(
                 instrumentation.uiAutomation.executeShellCommand(
-                    "appwidget grantbind --package org.alignertracker.app --user $user"
+                    "appwidget grantbind --package ${app.packageName} --user $user"
                 )
             )
             .use { it.readBytes() }
@@ -79,7 +79,7 @@ class TrackerControlsTest {
             host.deleteAppWidgetId(id)
             android.os.ParcelFileDescriptor.AutoCloseInputStream(
                     instrumentation.uiAutomation.executeShellCommand(
-                        "appwidget revokebind --package org.alignertracker.app --user $user"
+                        "appwidget revokebind --package ${app.packageName} --user $user"
                     )
                 )
                 .use { it.readBytes() }

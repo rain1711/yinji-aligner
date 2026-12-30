@@ -1,5 +1,5 @@
 <resources>
-<string name="widget_setup">Set up Aligner Tracker</string>
+<string name="widget_setup">Set up Yinji</string>
 <string name="widget_completed">Treatment completed</string>
 <string name="widget_in">Aligners IN</string>
 <string name="widget_out">Aligners OUT</string>
@@ -10,5 +10,5 @@
 <string name="reminder_snooze">Snooze 10 minutes</string>
 <string name="channel_appointments">Appointment reminders</string>
 <string name="reminder_appointment_title">Upcoming appointment</string>
-<string name="reminder_appointment_body">Open Aligner Tracker to review your appointment.</string>
+<string name="reminder_appointment_body">Open Yinji to review your appointment.</string>
 </resources>

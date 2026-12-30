@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publishing_privacy">隐私说明</string>
+    <string name="publishing_health">关于健康追踪声明</string>
+    <string name="publishing_close">关闭</string>
+    <string name="publishing_updated">更新于 2026 年 12 月</string>
+    <string name="publishing_health_body">隐迹（基于开源项目 Aligner Tracker 定制）并非医疗器械，不用于诊断、治疗、治愈或预防任何疾病。本应用仅记录你主动输入的佩戴与矫正计划，不替代医生制定佩戴目标或决定换套时机。</string>
+    <string name="publishing_health_advice">关于每日佩戴时长、换套节奏及阶段结束，请始终遵循正畸医生的专业指导。应用内的换套日期均为推算，进度照片仅用于个人留存对比，提醒送达受 Android 系统权限与后台策略影响。</string>
+    <string name="policy_owner_title">关于本应用</string>
+    <string name="policy_owner_body">隐迹是基于 Matej Kalc 开源项目 Aligner Tracker（GPL-3.0-or-later）定制的本地离线中文增强版。应用不包含账号体系、广告、第三方统计或任何远端服务器，且不申请联网权限。</string>
+    <string name="policy_records_title">本机数据存储</string>
+    <string name="policy_records_body">你的矫正方案、状态切换、历史目标、时区、笔记、复诊、照片副本及偏好设置全部保存在 Android 应用私密存储中，不会发送给任何开发者或第三方。系统自动云备份已关闭，换机或卸载前请手动导出备份。</string>
+    <string name="policy_photos_title">照片与相机</string>
+    <string name="policy_photos_body">你可通过系统相册选择器或相机导入进度照片。应用会在本地压缩图片并抹除定位等 EXIF 隐私信息后保存副本；原始照片仍由系统相册管理，应用内副本会保留直至你主动删除。</string>
+    <string name="policy_exports_title">备份与导出说明</string>
+    <string name="policy_exports_body">备份包可能包含完整记录和照片副本。加密备份由你自设密码保护，密码遗忘后无法找回；普通 ZIP 备份、CSV 报表和离线 HTML 延时页为明文可读。导出路径完全由你在系统文件选择器中自行决定。</string>
+    <string name="policy_watch_title">可选 Wear OS 手表通信</string>
+    <string name="policy_watch_body">如配对兼容的 Wear OS 手表，仅同步简明佩戴状态与显式打卡指令，不传输照片、笔记、复诊或完整历史。通信依赖设备已安装的 Wear 数据层服务；日常仅使用手机完全无需配对手表。</string>
+    <string name="policy_permissions_title">权限与提醒</string>
+    <string name="policy_permissions_body">通知权限与精确闹钟均为可选项。应用不申请定位、通讯录或全盘相册权限，照片与文件读写均通过 Android 系统选择器按次授权。</string>
+    <string name="policy_deletion_title">数据保留与彻底删除</string>
+    <string name="policy_deletion_body">数据将持续保留在你的手机中，直到你主动删除或卸载应用。在“设置 → 数据备份与管理 → 清空所有本地数据”可一键移除全部本机记录与私密照片副本并取消提醒。</string>
+    <string name="policy_contact_title">开源许可与上游致谢</string>
+    <string name="policy_contact_body">本版本遵循 GPL-3.0-or-later 开源协议，底层核心源自 Matej Kalc 的开源项目 Aligner Tracker（https://github.com/KalcMatej99/aligner-tracker）。如在公开仓库反馈问题，请勿附带个人敏感健康数据或备份文件。</string>
+</resources>

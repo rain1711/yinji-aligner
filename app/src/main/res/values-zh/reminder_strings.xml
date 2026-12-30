@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_break">摘除超时提醒</string>
+    <string name="channel_tray">换套日提醒</string>
+    <string name="reminder_break_title">该把牙套戴回去啦</string>
+    <string name="reminder_break_body">计划的摘除休息时间已到，吃完饭漱口后记得戴回牙套。</string>
+    <string name="reminder_tray_title">今天是预计换套日</string>
+    <string name="reminder_tray_body">请按正畸医生的安排检查并更换新一副牙套。</string>
+    <string name="reminder_private_title">隐迹提醒</string>
+</resources>

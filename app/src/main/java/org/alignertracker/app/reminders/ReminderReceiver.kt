@@ -23,7 +23,7 @@ class ReminderReceiver : BroadcastReceiver() {
                             .reminderScheduler
                     val kind = intent.getStringExtra("kind") ?: ""
                     val key = intent.getStringExtra("key") ?: ""
-                    if (intent.action == "org.alignertracker.app.SNOOZE")
+                    if (intent.action == "${context.packageName}.SNOOZE")
                         scheduler.snooze(kind, key)
                     else scheduler.handleAlarm(kind, key)
                 }

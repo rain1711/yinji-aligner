@@ -2,7 +2,6 @@ package org.alignertracker.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -16,7 +15,7 @@ import androidx.compose.ui.unit.dp
 /** Original 24-unit pictograms; adjacent native tab labels provide semantics. */
 @Composable
 internal fun TrackerNavIcon(destination: Destination) {
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = androidx.compose.material3.LocalContentColor.current
     Canvas(Modifier.size(24.dp)) {
         val u = size.width / 24f
         fun line(x: Float, y: Float, xx: Float, yy: Float) =
@@ -98,7 +97,7 @@ internal fun TrackerNavIcon(destination: Destination) {
 
 @Composable
 internal fun TrackerMoreIcon() {
-    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = androidx.compose.material3.LocalContentColor.current
     Canvas(Modifier.size(24.dp)) {
         val u = size.width / 24f
         for (y in listOf(5f, 12f, 19f)) drawCircle(ink, 1.8f * u, Offset(12f * u, y * u))

@@ -1,14 +1,22 @@
 package org.alignertracker.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -19,10 +27,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.alignertracker.app.R
 import org.alignertracker.app.domain.TreatmentPlan
 import org.alignertracker.app.reminders.ReminderPreferences
@@ -50,7 +61,11 @@ fun SettingsScreen(
     onDetails: () -> Unit = {},
     startupZone: String = java.time.ZoneId.systemDefault().id,
     onStartupZone: (String) -> Unit = {},
+    onLanguageApplied: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val themeMode by DisplaySettings.themeModeFlow(context).collectAsStateWithLifecycle()
+    val appLanguage by DisplaySettings.languageFlow(context).collectAsStateWithLifecycle()
     var choosingZone by rememberSaveable { mutableStateOf(false) }
     var zoneQuery by rememberSaveable { mutableStateOf("") }
     var enabled by rememberSaveable(preferences.enabled) { mutableStateOf(preferences.enabled) }
@@ -65,6 +80,20 @@ fun SettingsScreen(
     ScreenColumn {
         Heading(R.string.settings_heading)
         if (plan != null) TreatmentSettingsLink(onDetails)
+
+        // Appearance & Language Settings Card
+        AppearanceSettingsCard(
+            themeMode = themeMode,
+            appLanguage = appLanguage,
+            onSelectTheme = { DisplaySettings.setThemeMode(context, it) },
+            onSelectLanguage = { selected ->
+                if (selected != appLanguage) {
+                    DisplaySettings.setLanguage(context, selected)
+                    onLanguageApplied()
+                }
+            },
+        )
+
         if (plan != null && !plan.completed)
             ExpandableBlock(
                 R.string.reminder_heading,
@@ -102,7 +131,7 @@ fun SettingsScreen(
                 }
                 Text(stringResource(R.string.precise_help))
                 Button(
-                    shape = androidx.compose.material3.MaterialTheme.shapes.small,
+                    shape = RoundedCornerShape(14.dp),
                     onClick = {
                         val minutes = parseUserInteger(delay)
                         delayError = minutes == null || minutes !in 1..240
@@ -211,7 +240,7 @@ fun SettingsScreen(
             Text(stringResource(R.string.data_help))
             if (plan != null) {
                 OutlinedButton(
-                    shape = MaterialTheme.shapes.small,
+                    shape = RoundedCornerShape(14.dp),
                     onClick = { onExport(false) },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -219,7 +248,7 @@ fun SettingsScreen(
                     Text(stringResource(R.string.export_backup))
                 }
                 OutlinedButton(
-                    shape = MaterialTheme.shapes.small,
+                    shape = RoundedCornerShape(14.dp),
                     onClick = onEncryptedExport,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -227,7 +256,7 @@ fun SettingsScreen(
                     Text(stringResource(R.string.export_encrypted_backup))
                 }
                 OutlinedButton(
-                    shape = MaterialTheme.shapes.small,
+                    shape = RoundedCornerShape(14.dp),
                     onClick = { onExport(true) },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -236,7 +265,7 @@ fun SettingsScreen(
                 }
             }
             OutlinedButton(
-                shape = MaterialTheme.shapes.small,
+                shape = RoundedCornerShape(14.dp),
                 onClick = onImport,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -244,7 +273,7 @@ fun SettingsScreen(
                 Text(stringResource(R.string.import_backup))
             }
             OutlinedButton(
-                shape = MaterialTheme.shapes.small,
+                shape = RoundedCornerShape(14.dp),
                 onClick = onEncryptedImport,
                 enabled = !busy,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -259,7 +288,7 @@ fun SettingsScreen(
                 ) {
                     Text(
                         stringResource(R.string.delete_data),
-                        color = androidx.compose.material3.MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
         }
@@ -275,7 +304,104 @@ fun SettingsScreen(
             )
         }
         PrivacyInformation()
-        Text(stringResource(R.string.privacy_footer), style = MaterialTheme.typography.bodyMedium)
+        Text(
+            stringResource(R.string.privacy_footer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun AppearanceSettingsCard(
+    themeMode: AppThemeMode,
+    appLanguage: AppLanguage,
+    onSelectTheme: (AppThemeMode) -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
+) {
+    val yinji = YinjiTheme.colors
+    YinjiCard(shape = RoundedCornerShape(20.dp), contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.appearance_heading),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.appearance_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Text(
+            stringResource(R.string.theme_mode_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(
+                    AppThemeMode.SYSTEM to R.string.theme_system,
+                    AppThemeMode.LIGHT to R.string.theme_light,
+                    AppThemeMode.DARK to R.string.theme_dark,
+                )
+                .forEach { (mode, labelRes) ->
+                    val selected = themeMode == mode
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onSelectTheme(mode) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = yinji.wearingContainer,
+                                selectedLabelColor = yinji.onWearingContainer,
+                            ),
+                        label = {
+                            Text(
+                                stringResource(labelRes),
+                                fontWeight =
+                                    if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        },
+                    )
+                }
+        }
+        Text(
+            stringResource(R.string.language_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(
+                    AppLanguage.SYSTEM to R.string.language_system,
+                    AppLanguage.ZH to R.string.language_zh,
+                    AppLanguage.EN to R.string.language_en,
+                )
+                .forEach { (lang, labelRes) ->
+                    val selected = appLanguage == lang
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onSelectLanguage(lang) },
+                        shape = RoundedCornerShape(12.dp),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = yinji.wearingContainer,
+                                selectedLabelColor = yinji.onWearingContainer,
+                            ),
+                        label = {
+                            Text(
+                                stringResource(labelRes),
+                                fontWeight =
+                                    if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        },
+                    )
+                }
+        }
     }
 }
 
@@ -310,19 +436,36 @@ private fun ToggleRow(
 
 @Composable
 private fun TreatmentSettingsLink(onDetails: () -> Unit) {
-    androidx.compose.material3.OutlinedCard(
+    val yinji = YinjiTheme.colors
+    YinjiCard(
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(16.dp),
         onClick = onDetails,
-        modifier = Modifier.fillMaxWidth(),
     ) {
-        androidx.compose.foundation.layout.Column(Modifier.padding(16.dp)) {
-            Text(
-                stringResource(R.string.treatment_details),
-                style = MaterialTheme.typography.titleMedium,
-            )
-            Text(
-                stringResource(R.string.support_plan_edit_hint),
-                style = MaterialTheme.typography.bodySmall,
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = yinji.wearingContainer,
+                contentColor = yinji.wearing,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) { TrackerNavIcon(Destination.DETAILS) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.treatment_details),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(R.string.support_plan_edit_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TrackerChevron(forward = true, description = "")
         }
     }
 }

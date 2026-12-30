@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle full orbital track -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#48FFFFFF"
+        android:strokeWidth="4.2"
+        android:pathData="M54,26 A28,28 0 1,1 53.99,26 Z" />
+    <!-- Active luminous wear-progress trajectory arc (~275 deg) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.6"
+        android:strokeLineCap="round"
+        android:pathData="M54,26 A28,28 0 1,1 26.8,47.2" />
+    <!-- Warm coral accent indicator dot at arc head -->
+    <path
+        android:fillColor="#FFFF8A65"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.8"
+        android:pathData="M26.8,43.2 A4,4 0 1,1 26.79,43.2 Z" />
+    <!-- Translucent clear-aligner smile arch fill -->
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M37,48 C37,46 39,45 41.5,45 L43.5,45 C45,45 46,46.2 46,48 C46,55 62,55 62,48 C62,46.2 63,45 64.5,45 L66.5,45 C69,45 71,46 71,48 C71,65.5 37,65.5 37,48 Z" />
+    <!-- Crisp aligner arch outline -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M37,48 C37,46 39,45 41.5,45 L43.5,45 C45,45 46,46.2 46,48 C46,55 62,55 62,48 C62,46.2 63,45 64.5,45 L66.5,45 C69,45 71,46 71,48 C71,65.5 37,65.5 37,48 Z" />
+    <!-- Delicate glossy smile highlight -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#B3FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M43.5,58.5 Q54,62.5 64.5,58.5" />
+</vector>

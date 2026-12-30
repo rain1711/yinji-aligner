@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_expanded">已展开</string>
+    <string name="support_collapsed">已收起</string>
+    <string name="support_saved_plan">当前已保存方案</string>
+    <string name="support_tray_position">第 %1$d / %2$d 副</string>
+    <string name="support_daily_target">每日目标 %1$s</string>
+    <string name="support_tray_interval">每副 %1$d 天</string>
+    <string name="support_plan_edit">修改每日目标与副数详情</string>
+    <string name="support_plan_edit_hint">按医嘱更新目标时长、当前副数和周期</string>
+    <string name="support_schedule_hint">为不同副数设置差异化的佩戴天数</string>
+    <string name="support_phase_hint">遵医嘱开启重启精调或保持器阶段</string>
+    <string name="support_history_hint">查看此前记录的实际换套时间</string>
+    <string name="support_reminder_hint">摘除提醒、换套提醒与通知权限</string>
+    <string name="support_data_hint">本地备份、加密导出、恢复与清空</string>
+    <string name="support_zone_hint">用于每日跨天统计的固定时区</string>
+    <string name="support_watch_hint">手表伴侣连接与隐私边界说明</string>
+    <string name="support_calendar">日历</string>
+    <string name="support_notes">笔记</string>
+    <string name="support_add_note">记一条笔记</string>
+    <string name="support_add_appointment">添加复诊预约</string>
+    <string name="support_note_empty">随手记下牙套贴合感受，方便下次复诊沟通</string>
+    <string name="support_calendar_empty">当日暂无复诊安排</string>
+    <string name="support_selected_day">当前选中日期</string>
+    <string name="support_day_records">%1$s。%2$d 个复诊，%3$d 条笔记。</string>
+    <string name="support_photo_progress">微笑进度照片</string>
+    <string name="support_photo_empty">私密留存牙齿变化照片，支持对比与延时导出</string>
+    <string name="support_photo_saved">已保存 %1$d 张 · 打开照片记录</string>
+    <string name="support_day_wear">当日佩戴 %1$s</string>
+    <string name="support_calendar_markers">• 表示有复诊或笔记 · 左右滑动查看更多星期</string>
+    <string name="support_recent_notes">最近笔记</string>
+</resources>
