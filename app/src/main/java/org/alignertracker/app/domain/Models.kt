@@ -95,6 +95,13 @@ data class TrayInterval(
 
 data class TrayIntervalDraft(val firstTray: Int, val lastTray: Int, val daysPerTray: Int)
 
+data class HistoricalTrayDraft(
+    val trayNumber: Int,
+    val startedOn: String,
+    val endedOn: String,
+    val prescribedDays: Int,
+)
+
 @Serializable
 data class TrayHistoryEntry(
     val id: Long = 0,

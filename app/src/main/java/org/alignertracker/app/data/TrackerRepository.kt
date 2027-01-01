@@ -13,6 +13,7 @@ import org.alignertracker.app.domain.Appointment
 import org.alignertracker.app.domain.CommandOutcome
 import org.alignertracker.app.domain.CommandRejection
 import org.alignertracker.app.domain.CommandStatus
+import org.alignertracker.app.domain.HistoricalTrayDraft
 import org.alignertracker.app.domain.PhotoMetadata
 import org.alignertracker.app.domain.ScheduleRevision
 import org.alignertracker.app.domain.StateVersion
@@ -84,25 +85,109 @@ class TrackerRepository(
         totalTrays: Int? = null,
         currentTray: Int? = null,
         daysPerTray: Int? = null,
+        currentTrayStartedOn: String? = null,
+        startDate: String? = null,
+        historicalTrays: List<HistoricalTrayDraft> = emptyList(),
     ) {
         database.withTransaction {
             val nowMillis = clock.millis()
             val today =
                 Instant.ofEpochMilli(nowMillis).atZone(ZoneId.of(zoneId)).toLocalDate().toString()
             val hasTrayInfo = totalTrays != null || currentTray != null || daysPerTray != null
-            start(
+            val effectiveTrayStart =
+                if (hasTrayInfo) (currentTrayStartedOn?.ifBlank { null } ?: today) else null
+            val earliestHistorical = historicalTrays.minOfOrNull { it.startedOn }
+            val candidateStart =
+                listOfNotNull(startDate?.ifBlank { null }, earliestHistorical, effectiveTrayStart)
+                    .minOrNull()
+            val plan =
                 TreatmentPlan(
-                    startDate = if (hasTrayInfo) today else null,
+                    startDate = if (hasTrayInfo) candidateStart else null,
                     totalTrays = totalTrays,
                     currentTray = currentTray,
                     daysPerTray = daysPerTray,
-                    currentTrayStartedOn = if (hasTrayInfo) today else null,
+                    currentTrayStartedOn = effectiveTrayStart,
                     dailyGoalMinutes = dailyGoalMinutes,
                     zoneId = zoneId,
                     trackingStartedAt = nowMillis,
-                ),
-                wearing,
-            )
+                )
+            start(plan, wearing)
+            if (plan.hasSchedule && historicalTrays.isNotEmpty()) {
+                val phase = dao.phases().single { it.active }
+                val revision = dao.scheduleRevisions().last { it.phaseId == phase.id }
+                historicalTrays
+                    .sortedWith(compareBy({ it.startedOn }, { it.trayNumber }))
+                    .forEach { draft ->
+                        require(draft.trayNumber in 1..phase.totalTrays) {
+                            "Historical tray number out of range."
+                        }
+                        require(draft.prescribedDays in 1..365) {
+                            "Historical tray interval out of range."
+                        }
+                        require(draft.startedOn <= draft.endedOn && draft.endedOn <= today) {
+                            "Historical tray dates must be ordered and not in the future."
+                        }
+                        dao.insertTrayHistory(
+                            TrayHistoryEntity(
+                                id = 0,
+                                phaseId = phase.id,
+                                trayNumber = draft.trayNumber,
+                                startedOn = draft.startedOn,
+                                endedOn = draft.endedOn,
+                                scheduleRevisionId = revision.id,
+                                prescribedDays = draft.prescribedDays,
+                                startedAt = null,
+                                endedAt = null,
+                            )
+                        )
+                    }
+                TrackerValidation.snapshot(snapshotInside(), clock.instant(), expanded = true)
+            }
+        }
+    }
+
+    suspend fun addHistoricalTrays(trays: List<HistoricalTrayDraft>) {
+        if (trays.isEmpty()) return
+        database.withTransaction {
+            val plan = activePlan()
+            require(plan.hasSchedule) { "Set up a tray schedule before adding past tray history." }
+            val phase = dao.phases().single { it.active }
+            val revision = dao.scheduleRevisions().last { it.phaseId == phase.id }
+            val today =
+                Instant.ofEpochMilli(clock.millis())
+                    .atZone(ZoneId.of(plan.zoneId))
+                    .toLocalDate()
+                    .toString()
+            var earliest = plan.startDate
+            trays.sortedWith(compareBy({ it.startedOn }, { it.trayNumber })).forEach { draft ->
+                require(draft.trayNumber in 1..phase.totalTrays) {
+                    "Historical tray number out of range."
+                }
+                require(draft.prescribedDays in 1..365) { "Historical tray interval out of range." }
+                require(draft.startedOn <= draft.endedOn && draft.endedOn <= today) {
+                    "Historical tray dates must be ordered and not in the future."
+                }
+                dao.insertTrayHistory(
+                    TrayHistoryEntity(
+                        id = 0,
+                        phaseId = phase.id,
+                        trayNumber = draft.trayNumber,
+                        startedOn = draft.startedOn,
+                        endedOn = draft.endedOn,
+                        scheduleRevisionId = revision.id,
+                        prescribedDays = draft.prescribedDays,
+                        startedAt = null,
+                        endedAt = null,
+                    )
+                )
+                if (earliest == null || draft.startedOn < earliest) earliest = draft.startedOn
+            }
+            if (earliest != plan.startDate) {
+                dao.updatePlan(PlanEntity.from(plan.copy(startDate = earliest)))
+                dao.updatePhase(phase.copy(startedOn = earliest))
+            }
+            TrackerValidation.snapshot(snapshotInside(), clock.instant(), expanded = true)
+            bumpState()
         }
     }
 

@@ -92,7 +92,7 @@ fun JournalScreen(snapshot: TrackerSnapshot, model: TrackerViewModel, busy: Bool
                 val month = YearMonth.from(parsed)
                 val firstWeekday = java.time.temporal.WeekFields.of(locale).firstDayOfWeek
                 val offset = (month.atDay(1).dayOfWeek.value - firstWeekday.value + 7) % 7
-                Column {
+                YinjiCard {
                     JournalMonthNavigation(
                         previousLabel = stringResource(R.string.previous_month),
                         nextLabel = stringResource(R.string.next_month),
@@ -100,9 +100,13 @@ fun JournalScreen(snapshot: TrackerSnapshot, model: TrackerViewModel, busy: Bool
                         onNext = { date = parsed.plusMonths(1).withDayOfMonth(1).toString() },
                     )
                     Text(
-                        parsed.month.getDisplayName(java.time.format.TextStyle.FULL, locale) +
-                            " " +
-                            parsed.year
+                        if (DisplaySettings.isChinese(locale))
+                            "${parsed.year}年${parsed.monthValue}月"
+                        else
+                            parsed.month.getDisplayName(java.time.format.TextStyle.FULL, locale) +
+                                " " +
+                                parsed.year,
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     Text(
                         stringResource(R.string.support_calendar_markers),

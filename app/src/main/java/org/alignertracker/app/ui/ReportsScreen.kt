@@ -139,7 +139,9 @@ fun ReportsScreen(
                     Text(
                         stringResource(
                             R.string.per_tray_row,
-                            snapshot.phases.firstOrNull { it.id == tray.phaseId }?.name ?: "",
+                            localizedPhaseName(
+                                snapshot.phases.firstOrNull { it.id == tray.phaseId }?.name ?: ""
+                            ),
                             tray.trayNumber,
                             total.wornMillis / 60000,
                             total.trackedMillis / 60000,

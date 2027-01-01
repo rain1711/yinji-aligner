@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -22,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.time.LocalTime
 import org.alignertracker.app.R
 import org.alignertracker.app.domain.TreatmentPlan
 import org.alignertracker.app.reminders.ReminderPreferences
@@ -62,8 +65,11 @@ fun SettingsScreen(
     startupZone: String = java.time.ZoneId.systemDefault().id,
     onStartupZone: (String) -> Unit = {},
     onLanguageApplied: () -> Unit = {},
+    onExportCsvTemplate: () -> Unit = {},
+    onImportExternalCsv: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val yinji = YinjiTheme.colors
     val themeMode by DisplaySettings.themeModeFlow(context).collectAsStateWithLifecycle()
     val appLanguage by DisplaySettings.languageFlow(context).collectAsStateWithLifecycle()
     var choosingZone by rememberSaveable { mutableStateOf(false) }
@@ -71,12 +77,23 @@ fun SettingsScreen(
     var enabled by rememberSaveable(preferences.enabled) { mutableStateOf(preferences.enabled) }
     var trayEnabled by
         rememberSaveable(preferences.trayEnabled) { mutableStateOf(preferences.trayEnabled) }
+    var trayHour by
+        rememberSaveable(preferences.trayReminderHour) {
+            mutableIntStateOf(preferences.trayReminderHour)
+        }
+    var trayMinute by
+        rememberSaveable(preferences.trayReminderMinute) {
+            mutableIntStateOf(preferences.trayReminderMinute)
+        }
+    var pickingTrayTime by rememberSaveable { mutableStateOf(false) }
     var precise by rememberSaveable(preferences.precise) { mutableStateOf(preferences.precise) }
     var delay by
         rememberSaveable(preferences.breakMinutes) {
             mutableStateOf(preferences.breakMinutes.toString())
         }
     var delayError by rememberSaveable { mutableStateOf(false) }
+    val formattedTrayTime = "%02d:%02d".format(trayHour, trayMinute)
+
     ScreenColumn {
         Heading(R.string.settings_heading)
         if (plan != null) TreatmentSettingsLink(onDetails)
@@ -108,6 +125,40 @@ fun SettingsScreen(
                     enabled = it
                     if (it && !notificationsAllowed) onRequestNotifications()
                 }
+                Text(
+                    stringResource(R.string.reminder_break_presets),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(15, 30, 45, 60).forEach { preset ->
+                        val selected = delay.trim() == preset.toString()
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                delay = preset.toString()
+                                delayError = false
+                            },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = yinji.wearingContainer,
+                                    selectedLabelColor = yinji.onWearingContainer,
+                                ),
+                            label = {
+                                Text(
+                                    stringResource(R.string.reminder_chip_minutes, preset),
+                                    fontWeight =
+                                        if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            },
+                        )
+                    }
+                }
                 Entry(
                     delay,
                     {
@@ -120,11 +171,66 @@ fun SettingsScreen(
                     errorMessage = if (delayError) R.string.reminder_delay_invalid else null,
                     enabled = !busy,
                 )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ToggleRow(stringResource(R.string.tray_reminder), trayEnabled, !busy) {
                     trayEnabled = it
                     if (it && !notificationsAllowed) onRequestNotifications()
                 }
-                Text(stringResource(R.string.tray_reminder_help))
+                Text(
+                    stringResource(R.string.reminder_tray_time_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(
+                            Triple(9, 0, R.string.reminder_time_morning),
+                            Triple(21, 0, R.string.reminder_time_bedtime_21),
+                            Triple(22, 0, R.string.reminder_time_bedtime_22),
+                        )
+                        .forEach { (h, m, labelRes) ->
+                            val selected = trayHour == h && trayMinute == m
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    trayHour = h
+                                    trayMinute = m
+                                },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(12.dp),
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = yinji.wearingContainer,
+                                        selectedLabelColor = yinji.onWearingContainer,
+                                    ),
+                                label = { Text(stringResource(labelRes)) },
+                            )
+                        }
+                    val customSelected =
+                        (trayHour to trayMinute) !in setOf(9 to 0, 21 to 0, 22 to 0)
+                    FilterChip(
+                        selected = customSelected,
+                        onClick = { pickingTrayTime = true },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(12.dp),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = yinji.wearingContainer,
+                                selectedLabelColor = yinji.onWearingContainer,
+                            ),
+                        label = {
+                            Text(stringResource(R.string.reminder_time_custom, formattedTrayTime))
+                        },
+                    )
+                }
+                Text(
+                    stringResource(R.string.tray_reminder_help_dynamic, formattedTrayTime),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ToggleRow(stringResource(R.string.precise_reminders), precise, !busy) { value ->
                     precise = value
                     if (value && !exactAllowed) onRequestExact()
@@ -143,6 +249,8 @@ fun SettingsScreen(
                                     trayEnabled = trayEnabled,
                                     precise = precise,
                                     streaksEnabled = preferences.streaksEnabled,
+                                    trayReminderHour = trayHour,
+                                    trayReminderMinute = trayMinute,
                                 )
                             )
                     },
@@ -280,6 +388,34 @@ fun SettingsScreen(
             ) {
                 Text(stringResource(R.string.import_encrypted_backup))
             }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Text(
+                stringResource(R.string.csv_migration_heading),
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Text(
+                stringResource(R.string.csv_migration_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(
+                shape = RoundedCornerShape(14.dp),
+                onClick = onExportCsvTemplate,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.csv_export_template))
+            }
+            OutlinedButton(
+                shape = RoundedCornerShape(14.dp),
+                onClick = onImportExternalCsv,
+                enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.csv_import_button))
+            }
+
             if (plan != null)
                 TextButton(
                     onClick = onDelete,
@@ -303,11 +439,34 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        ExpandableBlock(
+            R.string.about_version_title,
+            stringResource(R.string.about_version_summary),
+            Destination.DETAILS,
+        ) {
+            Text(
+                stringResource(R.string.about_version_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         PrivacyInformation()
         Text(
             stringResource(R.string.privacy_footer),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+
+    if (pickingTrayTime) {
+        ClockDialog(
+            value = LocalTime.of(trayHour, trayMinute),
+            onSelect = { selected ->
+                trayHour = selected.hour
+                trayMinute = selected.minute
+                pickingTrayTime = false
+            },
+            onDismiss = { pickingTrayTime = false },
         )
     }
 }

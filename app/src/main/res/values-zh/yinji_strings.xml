@@ -55,4 +55,56 @@
     <string name="onboarding_custom_hours">自定义小时</string>
     <string name="onboarding_custom_days">自定义天数</string>
     <string name="today_ring_goal_line">目标 %1$s · %2$s</string>
+
+    <string name="onboarding_current_tray_started">当前副开始日期</string>
+    <string name="onboarding_past_trays_title">补录此前已戴牙套（旧软件迁移）</string>
+    <string name="onboarding_past_trays_hint">记录第 1–%1$d 副的起止时间，完整保留此前的矫正历程。</string>
+    <string name="onboarding_autofill_past">按每副天数一键反推</string>
+    <string name="onboarding_clear_past">清空过往副数</string>
+    <string name="onboarding_past_tray_row">第 %1$d 副</string>
+    <string name="onboarding_past_tray_dates">%1$s 至 %2$s</string>
+    <string name="onboarding_past_start">开始</string>
+    <string name="onboarding_past_end">结束</string>
+    <string name="onboarding_tray_reminder_toggle">开启换套日提醒（到期日自动通知）</string>
+    <string name="onboarding_tray_reminder_time">换套提醒时间</string>
+
+    <string name="reminder_break_presets">常用摘除时长</string>
+    <string name="reminder_chip_minutes">%1$d分钟</string>
+    <string name="reminder_tray_time_label">换套日提醒时刻</string>
+    <string name="reminder_time_morning">09:00 早晨</string>
+    <string name="reminder_time_bedtime_21">21:00 睡前</string>
+    <string name="reminder_time_bedtime_22">22:00 睡前</string>
+    <string name="reminder_time_custom">自定义（%1$s）</string>
+    <string name="tray_reminder_help_dynamic">在预计换套日当天 %1$s（按统计时区）通知提醒，正畸医生通常推荐睡前换新牙套。</string>
+
+    <string name="history_add_missing_interval">＋ 补录漏记时段</string>
+    <string name="history_missing_dialog_title">补录漏记的摘除或佩戴时段</string>
+    <string name="history_missing_state_label">漏记期间的状态</string>
+    <string name="history_missing_start">开始时间</string>
+    <string name="history_missing_end">结束时间</string>
+
+    <string name="phase_initial_localized">初期矫正</string>
+    <string name="backfill_history_title">补录过往已戴副数</string>
+    <string name="backfill_history_hint">补充切换到隐迹之前已戴完的牙套起止日期，完整保留进记录与备份。</string>
+    <string name="backfill_tray_number">副数编号</string>
+    <string name="backfill_start_date">开始日期</string>
+    <string name="backfill_end_date">结束日期</string>
+    <string name="backfill_days">每副计划天数</string>
+    <string name="backfill_save">保存历史副数</string>
+    <string name="backfill_invalid">请检查副数（1 至总副数）、起止日期顺序（不晚于今天）及计划天数（1–365）。</string>
+
+    <string name="csv_migration_heading">从其他软件迁移（简易 CSV）</string>
+    <string name="csv_migration_help">支持导入旧软件的过往副数起止日期，或按天的粗颗粒佩戴小时表。可先导出模板按格式填写。</string>
+    <string name="csv_export_template">导出迁移 CSV 模板</string>
+    <string name="csv_import_button">导入简易 CSV 迁移</string>
+    <string name="csv_import_preview_title">预览 CSV 迁移内容</string>
+    <string name="csv_import_preview_trays">解析到 %1$d 条过往副数记录，确认后将补录到“实际换套记录”中。</string>
+    <string name="csv_import_preview_days">解析到 %1$d 天粗颗粒佩戴记录（%2$s 至 %3$s）。导入将以这些粗颗粒记录重建本地历史。</string>
+    <string name="csv_import_confirm">确认导入</string>
+    <string name="csv_import_empty">未在此 CSV 中识别到有效数据行，请先导出模板对照格式填写。</string>
+    <string name="csv_import_needs_plan">导入过往副数记录前，请先完成基础矫正方案设置。</string>
+
+    <string name="about_version_title">关于隐迹与更新说明</string>
+    <string name="about_version_summary">v1.0.0 · 零联网权限 · GPL-3.0</string>
+    <string name="about_version_body">隐迹坚持不申请联网权限以保护隐私。后续版本只需下载同签名的新版 APK 直接覆盖安装（或用开源工具 Obtainium 订阅你的 GitHub Releases 自动检测更新），本地佩戴记录会完整保留。</string>
 </resources>

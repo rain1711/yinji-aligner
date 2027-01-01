@@ -35,12 +35,16 @@ object ReminderRules {
                     org.alignertracker.app.domain.TreatmentPhaseKind.RETENTION
         ) {
             val due = org.alignertracker.app.domain.WearMath.nextChangeDate(snapshot)
+            val hour = preferences.trayReminderHour.coerceIn(0, 23)
+            val minute = preferences.trayReminderMinute.coerceIn(0, 59)
+            val timeSuffix =
+                if (hour == 9 && minute == 0) "" else ":${"%02d%02d".format(hour, minute)}"
             result +=
                 ReminderCandidate(
                     "tray",
-                    "tray:${plan.trackingStartedAt}:${plan.currentTray}:${plan.currentTrayStartedOn}:${plan.daysPerTray}:${snapshot.scheduleRevisions.lastOrNull()?.id ?: 0}",
+                    "tray:${plan.trackingStartedAt}:${plan.currentTray}:${plan.currentTrayStartedOn}:${plan.daysPerTray}:${snapshot.scheduleRevisions.lastOrNull()?.id ?: 0}$timeSuffix",
                     due!!
-                        .atTime(LocalTime.of(9, 0))
+                        .atTime(LocalTime.of(hour, minute))
                         .atZone(ZoneId.of(plan.zoneId))
                         .toInstant()
                         .toEpochMilli(),

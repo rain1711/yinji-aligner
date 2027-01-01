@@ -23,8 +23,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -50,10 +52,15 @@ import java.util.Locale
 import kotlin.math.max
 import org.alignertracker.app.R
 import org.alignertracker.app.domain.DaySummary
+import org.alignertracker.app.domain.HistoricalTrayDraft
 import org.alignertracker.app.domain.TrackerSnapshot
 import org.alignertracker.app.domain.TreatmentPlan
 import org.alignertracker.app.domain.WearEvent
 import org.alignertracker.app.domain.WearMath
+
+@Composable
+internal fun localizedPhaseName(name: String): String =
+    if (name == "Initial treatment") stringResource(R.string.phase_initial_localized) else name
 
 @Composable
 internal fun ScreenColumn(content: @Composable ColumnScope.() -> Unit) {
@@ -237,6 +244,11 @@ data class StartupPlanConfig(
     val totalTrays: Int? = null,
     val currentTray: Int? = null,
     val daysPerTray: Int? = null,
+    val currentTrayStartedOn: String? = null,
+    val historicalTrays: List<HistoricalTrayDraft> = emptyList(),
+    val enableTrayReminder: Boolean = false,
+    val trayReminderHour: Int = 21,
+    val trayReminderMinute: Int = 0,
 )
 
 @Composable
@@ -254,11 +266,20 @@ fun OnboardingScreen(
     onImport: () -> Unit,
 ) {
     var zone by rememberSaveable { mutableStateOf(ZoneId.systemDefault().id) }
+    val todayInZone = LocalDate.now(ZoneId.of(zone))
     var wearing by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var goalHoursInput by rememberSaveable { mutableStateOf("22") }
     var totalTraysInput by rememberSaveable { mutableStateOf("") }
     var currentTrayInput by rememberSaveable { mutableStateOf("1") }
     var daysPerTrayInput by rememberSaveable { mutableStateOf("7") }
+    var currentTrayStart by rememberSaveable { mutableStateOf(todayInZone.toString()) }
+    var pickingCurrentStart by rememberSaveable { mutableStateOf(false) }
+    var pastTrayEntries by
+        androidx.compose.runtime.remember { mutableStateOf(listOf<HistoricalTrayDraft>()) }
+    var pickingPastTarget by
+        androidx.compose.runtime.remember { mutableStateOf<Pair<Int, Boolean>?>(null) }
+    var enableTrayReminder by rememberSaveable { mutableStateOf(true) }
+    var reminderHour by rememberSaveable { mutableStateOf(21) }
     var attempted by rememberSaveable { mutableStateOf(false) }
 
     val parsedGoalMinutes = if (goalHoursInput.isBlank()) null else parseUserHours(goalHoursInput)
@@ -283,11 +304,29 @@ fun OnboardingScreen(
 
     val yinji = YinjiTheme.colors
     val colors = MaterialTheme.colorScheme
-    val todayInZone = LocalDate.now(ZoneId.of(zone))
+    val currentTrayStartDate =
+        runCatching { LocalDate.parse(currentTrayStart) }.getOrDefault(todayInZone)
     val nextChangePreview =
         if (!daysError && parsedDaysPerTray != null && parsedTotalTrays != null && !totalError)
-            todayInZone.plusDays(parsedDaysPerTray.toLong())
+            currentTrayStartDate.plusDays(parsedDaysPerTray.toLong())
         else null
+
+    fun autoFillPastTrays() {
+        val current = parsedCurrentTray ?: return
+        val interval = (parsedDaysPerTray ?: 7).coerceIn(1, 365)
+        if (current <= 1) {
+            pastTrayEntries = emptyList()
+            return
+        }
+        val list = mutableListOf<HistoricalTrayDraft>()
+        var endDate = currentTrayStartDate
+        for (tray in (current - 1) downTo 1) {
+            val startDate = endDate.minusDays(interval.toLong())
+            list += HistoricalTrayDraft(tray, startDate.toString(), endDate.toString(), interval)
+            endDate = startDate
+        }
+        pastTrayEntries = list.reversed()
+    }
 
     ScreenColumn {
         // Brand Hero Header
@@ -491,6 +530,164 @@ fun OnboardingScreen(
                 )
             }
 
+            // 4. Current tray actual start date & past trays migration backfill
+            if (parsedTotalTrays != null && !totalError) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(R.string.onboarding_current_tray_started),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = { pickingCurrentStart = true },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(readableDate(currentTrayStartDate))
+                    }
+                }
+
+                if (parsedCurrentTray != null && parsedCurrentTray > 1 && !currentError) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = colors.surface,
+                        border = BorderStroke(1.dp, colors.outlineVariant),
+                    ) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Text(
+                                stringResource(R.string.onboarding_past_trays_title),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                stringResource(
+                                    R.string.onboarding_past_trays_hint,
+                                    parsedCurrentTray - 1,
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                FilledTonalButton(
+                                    onClick = ::autoFillPastTrays,
+                                    enabled = !busy,
+                                    shape = RoundedCornerShape(12.dp),
+                                ) {
+                                    Text(stringResource(R.string.onboarding_autofill_past))
+                                }
+                                if (pastTrayEntries.isNotEmpty()) {
+                                    TextButton(
+                                        onClick = { pastTrayEntries = emptyList() },
+                                        enabled = !busy,
+                                    ) {
+                                        Text(stringResource(R.string.onboarding_clear_past))
+                                    }
+                                }
+                            }
+                            pastTrayEntries
+                                .filter { it.trayNumber < parsedCurrentTray }
+                                .forEach { entry ->
+                                    Row(
+                                        Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        Text(
+                                            stringResource(
+                                                R.string.onboarding_past_tray_row,
+                                                entry.trayNumber,
+                                            ),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            modifier = Modifier.widthIn(min = 56.dp),
+                                        )
+                                        OutlinedButton(
+                                            onClick = {
+                                                pickingPastTarget = entry.trayNumber to true
+                                            },
+                                            enabled = !busy,
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding =
+                                                PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text(
+                                                entry.startedOn,
+                                                style = MaterialTheme.typography.labelSmall,
+                                            )
+                                        }
+                                        Text("→", style = MaterialTheme.typography.bodySmall)
+                                        OutlinedButton(
+                                            onClick = {
+                                                pickingPastTarget = entry.trayNumber to false
+                                            },
+                                            enabled = !busy,
+                                            shape = RoundedCornerShape(10.dp),
+                                            contentPadding =
+                                                PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Text(
+                                                entry.endedOn,
+                                                style = MaterialTheme.typography.labelSmall,
+                                            )
+                                        }
+                                    }
+                                }
+                        }
+                    }
+                }
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        stringResource(R.string.onboarding_tray_reminder_toggle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(
+                        checked = enableTrayReminder,
+                        onCheckedChange = { enableTrayReminder = it },
+                        enabled = !busy,
+                    )
+                }
+                if (enableTrayReminder) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        listOf(
+                                9 to R.string.reminder_time_morning,
+                                21 to R.string.reminder_time_bedtime_21,
+                                22 to R.string.reminder_time_bedtime_22,
+                            )
+                            .forEach { (hour, labelRes) ->
+                                val selected = reminderHour == hour
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { reminderHour = hour },
+                                    enabled = !busy,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors =
+                                        FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = yinji.wearingContainer,
+                                            selectedLabelColor = yinji.onWearingContainer,
+                                        ),
+                                    label = { Text(stringResource(labelRes)) },
+                                )
+                            }
+                    }
+                }
+            }
+
             if (nextChangePreview != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -580,6 +777,14 @@ fun OnboardingScreen(
                     attempted = true
                     if (formValid && wearing != null) {
                         val hasScheduleFields = parsedTotalTrays != null
+                        val validPast =
+                            if (hasScheduleFields && parsedCurrentTray != null) {
+                                pastTrayEntries.filter {
+                                    it.trayNumber in 1 until parsedCurrentTray &&
+                                        it.startedOn <= it.endedOn &&
+                                        it.endedOn <= todayInZone.toString()
+                                }
+                            } else emptyList()
                         onStartWithConfig(
                             wearing!!,
                             zone,
@@ -592,6 +797,13 @@ fun OnboardingScreen(
                                 daysPerTray =
                                     if (hasScheduleFields) parsedDaysPerTray
                                     else if (parsedCurrentTray != null) parsedDaysPerTray else null,
+                                currentTrayStartedOn =
+                                    if (hasScheduleFields) currentTrayStartDate.toString()
+                                    else null,
+                                historicalTrays = validPast,
+                                enableTrayReminder = hasScheduleFields && enableTrayReminder,
+                                trayReminderHour = reminderHour,
+                                trayReminderMinute = 0,
                             ),
                         )
                     }
@@ -619,6 +831,40 @@ fun OnboardingScreen(
             modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
         ) {
             Text(stringResource(R.string.setup_import))
+        }
+    }
+
+    if (pickingCurrentStart) {
+        CalendarDialog(
+            value = currentTrayStart,
+            latest = todayInZone,
+            onSelect = {
+                currentTrayStart = it
+                pickingCurrentStart = false
+            },
+            onDismiss = { pickingCurrentStart = false },
+        )
+    }
+
+    pickingPastTarget?.let { (trayNo, isStart) ->
+        val existing = pastTrayEntries.firstOrNull { it.trayNumber == trayNo }
+        if (existing != null) {
+            CalendarDialog(
+                value = if (isStart) existing.startedOn else existing.endedOn,
+                latest = todayInZone,
+                onSelect = { chosen ->
+                    pastTrayEntries =
+                        pastTrayEntries.map { row ->
+                            if (row.trayNumber != trayNo) row
+                            else if (isStart)
+                                row.copy(startedOn = chosen, endedOn = maxOf(chosen, row.endedOn))
+                            else
+                                row.copy(startedOn = minOf(row.startedOn, chosen), endedOn = chosen)
+                        }
+                    pickingPastTarget = null
+                },
+                onDismiss = { pickingPastTarget = null },
+            )
         }
     }
 }
@@ -783,6 +1029,7 @@ fun TodayScreen(
     val summary = WearMath.summarize(snapshot, now.atZone(zone).toLocalDate(), now)
     val yinji = YinjiTheme.colors
     val colors = MaterialTheme.colorScheme
+    val haptic = LocalHapticFeedback.current
     val uiPreferences =
         androidx.compose.ui.platform.LocalContext.current.getSharedPreferences(
             "presentation",
@@ -923,7 +1170,10 @@ fun TodayScreen(
                         ) {
                             Button(
                                 shape = RoundedCornerShape(16.dp),
-                                onClick = { onToggle(!wearing) },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onToggle(!wearing)
+                                },
                                 enabled = !busy,
                                 colors =
                                     ButtonDefaults.buttonColors(
@@ -1098,12 +1348,19 @@ fun ScheduleScreen(
 }
 
 @Composable
-fun HistoryScreen(snapshot: TrackerSnapshot, now: Instant, busy: Boolean, onEdit: (Long) -> Unit) {
+fun HistoryScreen(
+    snapshot: TrackerSnapshot,
+    now: Instant,
+    busy: Boolean,
+    onEdit: (Long) -> Unit,
+    onAddMissingInterval: ((Long, Long, Boolean, () -> Unit) -> Unit)? = null,
+) {
     val plan = snapshot.plan ?: return
     val zone = ZoneId.of(plan.zoneId)
     val today = now.atZone(zone).toLocalDate()
     var selected by rememberSaveable(plan.trackingStartedAt) { mutableStateOf(today.toString()) }
     var dateEntry by rememberSaveable { mutableStateOf(false) }
+    var showMissingDialog by rememberSaveable { mutableStateOf(false) }
     val date = LocalDate.parse(selected)
     val summary = WearMath.summarize(snapshot, date, now)
     val events =
@@ -1217,11 +1474,35 @@ fun HistoryScreen(snapshot: TrackerSnapshot, now: Instant, busy: Boolean, onEdit
 
         // State Changes Timeline Card
         YinjiCard(shape = RoundedCornerShape(22.dp)) {
-            Text(
-                stringResource(R.string.events_heading),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() },
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.events_heading),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (!plan.completed && onAddMissingInterval != null) {
+                    FilledTonalButton(
+                        onClick = { showMissingDialog = true },
+                        enabled = !busy,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        colors =
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = yinji.wearingContainer,
+                                contentColor = yinji.onWearingContainer,
+                            ),
+                    ) {
+                        Text(
+                            stringResource(R.string.history_add_missing_interval),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
             if (events.isEmpty()) {
                 Text(
                     stringResource(R.string.no_changes),
@@ -1266,6 +1547,125 @@ fun HistoryScreen(snapshot: TrackerSnapshot, now: Instant, busy: Boolean, onEdit
             },
             { dateEntry = false },
         )
+    if (showMissingDialog && onAddMissingInterval != null) {
+        MissingIntervalQuickDialog(
+            date = date,
+            now = now,
+            zone = zone,
+            busy = busy,
+            onDismiss = { showMissingDialog = false },
+            onSave = { startAt, endAt, isWearing ->
+                onAddMissingInterval(startAt, endAt, isWearing) { showMissingDialog = false }
+            },
+        )
+    }
+}
+
+@Composable
+private fun MissingIntervalQuickDialog(
+    date: LocalDate,
+    now: Instant,
+    zone: ZoneId,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (Long, Long, Boolean) -> Unit,
+) {
+    val yinji = YinjiTheme.colors
+    val nowMillis = now.toEpochMilli()
+    val defaultStart =
+        minOf(
+            date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
+            (nowMillis - 30 * 60_000L).coerceAtLeast(0L),
+        )
+    val defaultEnd = minOf(defaultStart + 30 * 60_000L, nowMillis)
+    var wearingState by rememberSaveable(date.toString()) { mutableStateOf(false) }
+    var startMillis by rememberSaveable(date.toString()) { mutableStateOf<Long?>(defaultStart) }
+    var endMillis by rememberSaveable(date.toString()) { mutableStateOf<Long?>(defaultEnd) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    TrackerDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(R.string.history_missing_dialog_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.missing_interval_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    stringResource(R.string.history_missing_state_label),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(false to R.string.state_out, true to R.string.state_in).forEach {
+                        (value, labelRes) ->
+                        val selected = wearingState == value
+                        FilterChip(
+                            selected = selected,
+                            onClick = { wearingState = value },
+                            shape = RoundedCornerShape(12.dp),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor =
+                                        if (value) yinji.wearingContainer
+                                        else yinji.removedContainer,
+                                    selectedLabelColor =
+                                        if (value) yinji.onWearingContainer
+                                        else yinji.onRemovedContainer,
+                                ),
+                            label = { Text(stringResource(labelRes)) },
+                        )
+                    }
+                }
+                Text(
+                    stringResource(R.string.history_missing_start),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                MomentField(
+                    value = defaultStart,
+                    onChange = {
+                        startMillis = it
+                        invalid = false
+                    },
+                    zone = zone,
+                    enabled = !busy,
+                )
+                Text(
+                    stringResource(R.string.history_missing_end),
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                MomentField(
+                    value = defaultEnd,
+                    onChange = {
+                        endMillis = it
+                        invalid = false
+                    },
+                    zone = zone,
+                    enabled = !busy,
+                )
+                if (invalid) ErrorText(R.string.correction_form_invalid)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy,
+                onClick = {
+                    val s = startMillis
+                    val e = endMillis
+                    val valid = s != null && e != null && s < e && e <= Instant.now().toEpochMilli()
+                    invalid = !valid
+                    if (valid) onSave(s!!, e!!, wearingState)
+                },
+            ) {
+                Text(stringResource(if (busy) R.string.saving else R.string.save_correction))
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
 }
 
 @Composable

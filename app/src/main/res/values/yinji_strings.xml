@@ -55,4 +55,56 @@
     <string name="onboarding_custom_hours">Custom hours</string>
     <string name="onboarding_custom_days">Custom days</string>
     <string name="today_ring_goal_line">Target %1$s · %2$s</string>
+
+    <string name="onboarding_current_tray_started">Current tray start date</string>
+    <string name="onboarding_past_trays_title">Backfill previous trays (migrating from another app)</string>
+    <string name="onboarding_past_trays_hint">Record start and end dates for trays 1–%1$d so your full history is preserved.</string>
+    <string name="onboarding_autofill_past">Auto-fill by tray interval</string>
+    <string name="onboarding_clear_past">Clear past trays</string>
+    <string name="onboarding_past_tray_row">Tray %1$d</string>
+    <string name="onboarding_past_tray_dates">%1$s → %2$s</string>
+    <string name="onboarding_past_start">Start</string>
+    <string name="onboarding_past_end">End</string>
+    <string name="onboarding_tray_reminder_toggle">Enable tray-change reminder on due date</string>
+    <string name="onboarding_tray_reminder_time">Reminder time</string>
+
+    <string name="reminder_break_presets">Quick break delay</string>
+    <string name="reminder_chip_minutes">%1$d min</string>
+    <string name="reminder_tray_time_label">Tray reminder time</string>
+    <string name="reminder_time_morning">09:00 Morning</string>
+    <string name="reminder_time_bedtime_21">21:00 Bedtime</string>
+    <string name="reminder_time_bedtime_22">22:00 Bedtime</string>
+    <string name="reminder_time_custom">Custom (%1$s)</string>
+    <string name="tray_reminder_help_dynamic">Once per tray on the due date at %1$s in your treatment zone.</string>
+
+    <string name="history_add_missing_interval">+ Log missed break / wear</string>
+    <string name="history_missing_dialog_title">Log a missed interval</string>
+    <string name="history_missing_state_label">State during missed period</string>
+    <string name="history_missing_start">Start</string>
+    <string name="history_missing_end">End</string>
+
+    <string name="phase_initial_localized">Initial treatment</string>
+    <string name="backfill_history_title">Backfill a past tray</string>
+    <string name="backfill_history_hint">Add a tray completed before switching to Yinji (start date and end date).</string>
+    <string name="backfill_tray_number">Tray number</string>
+    <string name="backfill_start_date">Start date</string>
+    <string name="backfill_end_date">End date</string>
+    <string name="backfill_days">Prescribed days</string>
+    <string name="backfill_save">Save past tray</string>
+    <string name="backfill_invalid">Check tray number (1–total), dates in order (not in future), and days (1–365).</string>
+
+    <string name="csv_migration_heading">Migrate from another app (CSV)</string>
+    <string name="csv_migration_help">Import past tray dates or daily wear hours from a simple CSV file. Export the template first to see the format.</string>
+    <string name="csv_export_template">Export migration CSV template</string>
+    <string name="csv_import_button">Import simple CSV</string>
+    <string name="csv_import_preview_title">Review CSV migration</string>
+    <string name="csv_import_preview_trays">Found %1$d past tray records to add to your tray history.</string>
+    <string name="csv_import_preview_days">Found %1$d daily wear entries (%2$s to %3$s). Importing replaces existing local records with this coarse daily history.</string>
+    <string name="csv_import_confirm">Apply CSV import</string>
+    <string name="csv_import_empty">No valid rows found in this CSV. Export the template for supported columns.</string>
+    <string name="csv_import_needs_plan">Set up your treatment plan first before importing past tray records.</string>
+
+    <string name="about_version_title">About Yinji</string>
+    <string name="about_version_summary">v1.0.0 · 100% offline · GPL-3.0</string>
+    <string name="about_version_body">Yinji never requests internet permission. To upgrade, install a newer APK signed with the same key from your GitHub Releases (or track releases with Obtainium) without losing local records.</string>
 </resources>

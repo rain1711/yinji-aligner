@@ -20,6 +20,8 @@ data class ReminderPreferences(
     val trayEnabled: Boolean = false,
     val precise: Boolean = false,
     val streaksEnabled: Boolean = false,
+    val trayReminderHour: Int = 9,
+    val trayReminderMinute: Int = 0,
 )
 
 class ReminderSettings(context: Context) {
@@ -28,14 +30,18 @@ class ReminderSettings(context: Context) {
     private val minutesKey = intPreferencesKey("break_minutes")
     private val trayKey = booleanPreferencesKey("tray_enabled")
     private val preciseKey = booleanPreferencesKey("precise")
+    private val trayHourKey = intPreferencesKey("tray_reminder_hour")
+    private val trayMinuteKey = intPreferencesKey("tray_reminder_minute")
     val preferences: Flow<ReminderPreferences> =
         store.data.map {
             ReminderPreferences(
-                it[enabledKey] ?: false,
-                it[minutesKey] ?: 30,
-                it[trayKey] ?: false,
-                it[preciseKey] ?: false,
-                it[booleanPreferencesKey("streaks_enabled")] ?: false,
+                enabled = it[enabledKey] ?: false,
+                breakMinutes = it[minutesKey] ?: 30,
+                trayEnabled = it[trayKey] ?: false,
+                precise = it[preciseKey] ?: false,
+                streaksEnabled = it[booleanPreferencesKey("streaks_enabled")] ?: false,
+                trayReminderHour = (it[trayHourKey] ?: 9).coerceIn(0, 23),
+                trayReminderMinute = (it[trayMinuteKey] ?: 0).coerceIn(0, 59),
             )
         }
 
@@ -43,12 +49,17 @@ class ReminderSettings(context: Context) {
         require(preferences.breakMinutes in 1..240) {
             "Break reminder must be between 1 and 240 minutes."
         }
+        require(preferences.trayReminderHour in 0..23 && preferences.trayReminderMinute in 0..59) {
+            "Tray reminder time must be valid."
+        }
         store.edit {
             it[enabledKey] = preferences.enabled
             it[minutesKey] = preferences.breakMinutes
             it[trayKey] = preferences.trayEnabled
             it[preciseKey] = preferences.precise
             it[booleanPreferencesKey("streaks_enabled")] = preferences.streaksEnabled
+            it[trayHourKey] = preferences.trayReminderHour
+            it[trayMinuteKey] = preferences.trayReminderMinute
         }
     }
 

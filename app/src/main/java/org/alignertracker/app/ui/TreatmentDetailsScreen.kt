@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import org.alignertracker.app.R
 import org.alignertracker.app.domain.*
 
@@ -168,7 +169,10 @@ fun TreatmentDetailsScreen(
                 Text(stringResource(R.string.begin_phase))
             }
         }
-        if (snapshot.trayHistory.isNotEmpty())
+        if (
+            snapshot.trayHistory.isNotEmpty() ||
+                (active != null && snapshot.plan?.completed == false)
+        )
             ExpandableBlock(
                 R.string.actual_tray_history,
                 stringResource(R.string.support_history_hint),
@@ -182,17 +186,28 @@ fun TreatmentDetailsScreen(
                 if (snapshot.trayHistory.isEmpty())
                     Text(stringResource(R.string.tray_history_empty))
                 snapshot.trayHistory.asReversed().forEach { entry ->
-                    val name = snapshot.phases.firstOrNull { it.id == entry.phaseId }?.name ?: ""
+                    val rawName = snapshot.phases.firstOrNull { it.id == entry.phaseId }?.name ?: ""
                     Text(
                         stringResource(
                             R.string.tray_history_row,
-                            name,
+                            localizedPhaseName(rawName),
                             entry.trayNumber,
                             entry.startedOn,
                             entry.endedOn ?: stringResource(R.string.ongoing),
                             entry.prescribedDays,
                         )
                     )
+                }
+                if (active != null && snapshot.plan?.completed == false) {
+                    HorizontalDivider()
+                    BackfillPastTrayForm(
+                        totalTrays = active.totalTrays,
+                        defaultDays = snapshot.plan.daysPerTray ?: 7,
+                        zoneId = snapshot.plan.zoneId,
+                        busy = busy,
+                    ) { draft ->
+                        model.addHistoricalTrays(listOf(draft))
+                    }
                 }
             }
     }
@@ -237,5 +252,103 @@ fun TreatmentDetailsScreen(
                 TextButton(onClick = { confirm = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
+    }
+}
+
+@Composable
+private fun BackfillPastTrayForm(
+    totalTrays: Int,
+    defaultDays: Int,
+    zoneId: String,
+    busy: Boolean,
+    onSave: (HistoricalTrayDraft) -> Unit,
+) {
+    val today = java.time.LocalDate.now(java.time.ZoneId.of(zoneId))
+    var trayNo by rememberSaveable { mutableStateOf("1") }
+    var days by rememberSaveable { mutableStateOf(defaultDays.toString()) }
+    var startDate by rememberSaveable {
+        mutableStateOf(today.minusDays(defaultDays.toLong()).toString())
+    }
+    var endDate by rememberSaveable { mutableStateOf(today.toString()) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+
+    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(R.string.backfill_history_title),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            stringResource(R.string.backfill_history_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+        ) {
+            Entry(
+                value = trayNo,
+                onChange = {
+                    trayNo = it
+                    invalid = false
+                },
+                label = R.string.backfill_tray_number,
+                numeric = true,
+                enabled = !busy,
+                modifier = Modifier.weight(1f),
+            )
+            Entry(
+                value = days,
+                onChange = {
+                    days = it
+                    invalid = false
+                },
+                label = R.string.backfill_days,
+                numeric = true,
+                enabled = !busy,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        DateField(
+            value = startDate,
+            onChange = {
+                startDate = it
+                invalid = false
+            },
+            label = R.string.backfill_start_date,
+            latest = today,
+            enabled = !busy,
+        )
+        DateField(
+            value = endDate,
+            onChange = {
+                endDate = it
+                invalid = false
+            },
+            label = R.string.backfill_end_date,
+            latest = today,
+            enabled = !busy,
+        )
+        if (invalid) ErrorText(R.string.backfill_invalid)
+        Button(
+            onClick = {
+                val n = parseUserInteger(trayNo)
+                val d = parseUserInteger(days)
+                val ok =
+                    n != null &&
+                        n in 1..totalTrays &&
+                        d != null &&
+                        d in 1..365 &&
+                        startDate <= endDate &&
+                        endDate <= today.toString()
+                invalid = !ok
+                if (ok) onSave(HistoricalTrayDraft(n!!, startDate, endDate, d!!))
+            },
+            enabled = !busy,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.backfill_save))
+        }
     }
 }

@@ -44,6 +44,10 @@ class TrackerViewModel(
     val notice: StateFlow<Notice?> = _notice
     private val _pendingRestore = MutableStateFlow<TrackerSnapshot?>(null)
     val pendingRestore: StateFlow<TrackerSnapshot?> = _pendingRestore
+    private val _pendingCsvImport =
+        MutableStateFlow<org.alignertracker.app.data.ParsedCsvMigration?>(null)
+    val pendingCsvImport: StateFlow<org.alignertracker.app.data.ParsedCsvMigration?> =
+        _pendingCsvImport
 
     private var inspectedArchive: PortableArchive.Inspected? = null
 
@@ -140,6 +144,12 @@ class TrackerViewModel(
         totalTrays: Int? = null,
         currentTray: Int? = null,
         daysPerTray: Int? = null,
+        currentTrayStartedOn: String? = null,
+        startDate: String? = null,
+        historicalTrays: List<org.alignertracker.app.domain.HistoricalTrayDraft> = emptyList(),
+        enableTrayReminder: Boolean = false,
+        trayReminderHour: Int = 9,
+        trayReminderMinute: Int = 0,
     ) = operate {
         repository.startTracking(
             wearing = wearing,
@@ -148,8 +158,81 @@ class TrackerViewModel(
             totalTrays = totalTrays,
             currentTray = currentTray,
             daysPerTray = daysPerTray,
+            currentTrayStartedOn = currentTrayStartedOn,
+            startDate = startDate,
+            historicalTrays = historicalTrays,
         )
+        if (enableTrayReminder) {
+            settings.update(
+                _preferences.value.copy(
+                    trayEnabled = true,
+                    trayReminderHour = trayReminderHour.coerceIn(0, 23),
+                    trayReminderMinute = trayReminderMinute.coerceIn(0, 59),
+                )
+            )
+        }
     }
+
+    fun addHistoricalTrays(
+        trays: List<org.alignertracker.app.domain.HistoricalTrayDraft>,
+        onSaved: () -> Unit = {},
+    ) = operate {
+        repository.addHistoricalTrays(trays)
+        onSaved()
+    }
+
+    fun exportCsvTemplate(resolver: ContentResolver, uri: Uri, zh: Boolean) =
+        operate(Notice.EXPORTED) {
+            val content = org.alignertracker.app.data.ExternalCsvImport.template(zh)
+            withContext(Dispatchers.IO) {
+                resolver.openOutputStream(uri, "wt")?.use { it.write(content.toByteArray()) }
+                    ?: error("Cannot open selected document")
+            }
+        }
+
+    fun inspectExternalCsv(resolver: ContentResolver, uri: Uri) =
+        operate(null) {
+            val current = repository.snapshot()
+            val zone =
+                java.time.ZoneId.of(current.plan?.zoneId ?: java.time.ZoneId.systemDefault().id)
+            val today = java.time.LocalDate.now(zone)
+            val parsed =
+                withContext(Dispatchers.IO) {
+                    val bytes =
+                        resolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: error("Cannot read selected CSV file")
+                    org.alignertracker.app.data.ExternalCsvImport.parse(bytes, today)
+                }
+            _pendingCsvImport.value = parsed
+        }
+
+    fun cancelCsvImport() {
+        _pendingCsvImport.value = null
+    }
+
+    fun confirmCsvImport() =
+        operate(Notice.RESTORED) {
+            val pending = _pendingCsvImport.value ?: return@operate
+            when (pending) {
+                is org.alignertracker.app.data.ParsedCsvMigration.PastTrays -> {
+                    repository.addHistoricalTrays(pending.trays)
+                }
+                is org.alignertracker.app.data.ParsedCsvMigration.DailyCoarseWear -> {
+                    val existing = repository.snapshot()
+                    val zoneId = existing.plan?.zoneId ?: java.time.ZoneId.systemDefault().id
+                    val rebuilt =
+                        org.alignertracker.app.data.ExternalCsvImport.buildCoarseSnapshot(
+                            existing = existing,
+                            days = pending.days,
+                            zoneId = zoneId,
+                            now = Instant.now(),
+                        )
+                    repository.replaceFromBackup(rebuilt)
+                    scheduler.resetAfterRestore()
+                }
+            }
+            _pendingCsvImport.value = null
+        }
 
     fun updateTreatmentDetails(
         startDate: String?,
@@ -197,8 +280,14 @@ class TrackerViewModel(
         repository.beginPhase(kind, name, count, days, wearing)
     }
 
-    fun insertMissingInterval(startAt: Long, endAt: Long, wearing: Boolean) = operate {
+    fun insertMissingInterval(
+        startAt: Long,
+        endAt: Long,
+        wearing: Boolean,
+        onSaved: () -> Unit = {},
+    ) = operate {
         repository.insertMissingInterval(startAt, endAt, wearing)
+        onSaved()
     }
 
     fun saveNote(note: org.alignertracker.app.domain.TreatmentNote, onSaved: () -> Unit = {}) =

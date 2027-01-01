@@ -85,6 +85,7 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
     val error by model.error.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
     val pendingRestore by model.pendingRestore.collectAsStateWithLifecycle()
+    val pendingCsvImport by model.pendingCsvImport.collectAsStateWithLifecycle()
     var startupZone by rememberSaveable { mutableStateOf(java.time.ZoneId.systemDefault().id) }
     val context = LocalContext.current
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -163,6 +164,23 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
     val importer =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { model.inspectImport(resolver, it) }
+        }
+    val activeConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val csvTemplateExporter =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri
+            ->
+            uri?.let {
+                val zh =
+                    DisplaySettings.isChinese(
+                        androidx.core.os.ConfigurationCompat.getLocales(activeConfig)[0]
+                            ?: java.util.Locale.getDefault()
+                    )
+                model.exportCsvTemplate(resolver, it, zh)
+            }
+        }
+    val externalCsvImporter =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { model.inspectExternalCsv(resolver, it) }
         }
     fun openImport() {
         runCatching {
@@ -408,6 +426,27 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                         }
                                         .onFailure { model.reportError(pickerFailure) }
                                 },
+                                onExportCsvTemplate = {
+                                    runCatching {
+                                            csvTemplateExporter.launch(
+                                                "yinji-migration-template.csv"
+                                            )
+                                        }
+                                        .onFailure { model.reportError(pickerFailure) }
+                                },
+                                onImportExternalCsv = {
+                                    runCatching {
+                                            externalCsvImporter.launch(
+                                                arrayOf(
+                                                    "text/csv",
+                                                    "text/comma-separated-values",
+                                                    "text/plain",
+                                                    "*/*",
+                                                )
+                                            )
+                                        }
+                                        .onFailure { model.reportError(pickerFailure) }
+                                },
                             )
                         } else if (state.plan == null) {
                             OnboardingScreen(
@@ -420,6 +459,11 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                         totalTrays = config.totalTrays,
                                         currentTray = config.currentTray,
                                         daysPerTray = config.daysPerTray,
+                                        currentTrayStartedOn = config.currentTrayStartedOn,
+                                        historicalTrays = config.historicalTrays,
+                                        enableTrayReminder = config.enableTrayReminder,
+                                        trayReminderHour = config.trayReminderHour,
+                                        trayReminderMinute = config.trayReminderMinute,
                                     )
                                 },
                                 onImport = ::openImport,
@@ -445,7 +489,20 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                         now = now,
                                     )
                                 Destination.HISTORY ->
-                                    HistoryScreen(state, now, busy) { editId = it }
+                                    HistoryScreen(
+                                        snapshot = state,
+                                        now = now,
+                                        busy = busy,
+                                        onEdit = { editId = it },
+                                        onAddMissingInterval = { startAt, endAt, isWearing, done ->
+                                            model.insertMissingInterval(
+                                                startAt,
+                                                endAt,
+                                                isWearing,
+                                                done,
+                                            )
+                                        },
+                                    )
                                 Destination.PROGRESS ->
                                     ReportsScreen(
                                         state,
@@ -684,6 +741,50 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
             },
             dismissButton = {
                 TextButton(enabled = !busy, onClick = { confirmation = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+    pendingCsvImport?.let { parsed ->
+        val needsPlan =
+            parsed is org.alignertracker.app.data.ParsedCsvMigration.PastTrays &&
+                snapshot?.plan?.hasSchedule != true
+        TrackerDialog(
+            onDismissRequest = { if (!busy) model.cancelCsvImport() },
+            title = { Text(stringResource(R.string.csv_import_preview_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    when (parsed) {
+                        is org.alignertracker.app.data.ParsedCsvMigration.PastTrays -> {
+                            Text(
+                                stringResource(R.string.csv_import_preview_trays, parsed.trays.size)
+                            )
+                            if (needsPlan) {
+                                ErrorText(R.string.csv_import_needs_plan)
+                            }
+                        }
+                        is org.alignertracker.app.data.ParsedCsvMigration.DailyCoarseWear -> {
+                            Text(
+                                stringResource(
+                                    R.string.csv_import_preview_days,
+                                    parsed.days.size,
+                                    parsed.days.first().date.toString(),
+                                    parsed.days.last().date.toString(),
+                                )
+                            )
+                            Text(stringResource(R.string.restore_warning))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !busy && !needsPlan, onClick = { model.confirmCsvImport() }) {
+                    Text(stringResource(R.string.csv_import_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !busy, onClick = model::cancelCsvImport) {
                     Text(stringResource(R.string.cancel))
                 }
             },
