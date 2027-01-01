@@ -1,54 +1,61 @@
-# Aligner Tracker
+# 隐迹 Yinji
 
-A free, open-source Android app for recording clear-aligner wear and following a user-entered treatment schedule. Independently designed and implemented; TrayMinder is functional research inspiration, with no copied proprietary code, branding, UI assets or content. Not affiliated with TrayMinder or an aligner manufacturer.
+> 记录每一刻的隐形蜕变轨迹 —— 免费、开源、纯本地离线的 Android 隐形牙套佩戴记录应用。
 
-**Local first:** no account, backend, ads, subscriptions, analytics or Internet permission. Every shipped feature is free. Full records stay in app-private storage unless you explicitly export them. The optional watch feature transfers minimal state and commands through Google Play Services; see [transport/privacy limits](docs/wear.md). Follow your clinician's prescribed target and schedule; this app records and reminds, and does not make treatment decisions.
+**隐迹（`org.yinji.aligner`）** 是基于开源项目 [KalcMatej99/aligner-tracker](https://github.com/KalcMatej99/aligner-tracker)（GPL-3.0-or-later）定制的中文增强与深度视觉改版分支（`custom/main`），保留了上游严谨的本地优先架构、精准跨午夜/夏令时（DST）计时模型、加密备份与零联网权限底线。
 
-## Public source and F-Droid
+---
 
-Public source and issue reports: [GitHub](https://github.com/KalcMatej99/aligner-tracker).
-F-Droid [packaging request #4385](https://gitlab.com/fdroid/rfp/-/work_items/4385)
-has been submitted; the app is not yet listed in its official repository.
-See [submission details and build instructions](docs/fdroid/README.md).
+## 核心特性
 
-## Expanded v1 implementation
+* **零联网权限 & 纯本地存储**：无账号、无广告、无数据统计，APK 不申请 `INTERNET` 权限，所有佩戴记录、笔记和对比照片仅保存在手机本地。
+* **Apple Health 风格双状态视觉**：
+  * **浅色模式**：柔和云白背景 + 纯白悬浮圆角卡片；
+  * **深色模式（曜石黑 OLED）**：纯黑底 `#000000` + 中性炭灰卡片 `#161618`；
+  * **状态情绪联动**：佩戴中（IN）为柔和天空蓝 / 苹果蓝，摘除中（OUT）自动切换暖珊瑚橙并展示提醒横幅，达标显示翠绿色。
+* **首页圆形佩戴表盘 & 实用指标卡**：
+  * 250° 渐变弧形佩戴进度表盘 + 当前状态胶囊 + 牙套矢量状态图；
+  * **今日可摘余额卡片**（自动计算按当日目标还剩多少摘除时间）+ **当前牙套 / 距换套倒计时**；
+  * 24 小时佩戴轨迹卡片与底部固定双色打卡按钮（带触感反馈）。
+* **旧软件迁移与完整方案管理**：
+  * 首次启动即可设定每日佩戴目标（20/21/22小时快捷或自定义）、总副数、当前第几副、当前副实际开始日期、每副佩戴天数；
+  * 支持**一键反推并逐副微调过往已戴牙套的起止日期**，完整记入历史换套记录；
+  * 支持在「设置 → 数据备份与管理」导出迁移模板并**导入外部简易 CSV**（支持过往副数起止日期或按天粗颗粒佩戴小时）。
+* **贴合正畸习惯的提醒系统**：
+  * 摘除超时提醒（`15 / 30 / 45 / 60 分钟` 快捷预设 + 自定义）；
+  * 换套日提醒支持自定义时刻（`09:00 早晨` / `21:00 睡前` / `22:00 睡前` / 任意时间），顺应正畸医生常推荐的睡前换新牙套习惯。
+* **记录、计划、统计与隐私照片**：
+  * 记录页内置 **「＋ 补录漏记时段」** 快捷弹窗与每段持续时长标签；
+  * 统计页提供 7/30 天日均佩戴、目标达标率与达标分色圆角柱状图；
+  * 进度照片本地私密留存（自动抹除 EXIF 定位），支持双图对比与离线 HTML 延时动画导出；
+  * 支持完整 ZIP 备份、密码加密备份（ATBK）与 CSV 报表导出，应用内随时切换简体中文 / English 与浅色 / 深色外观。
 
-- One-tap IN/OUT tracking, persisted across app closure and restarts.
-- Prescribed wear target, accurate midnight/DST accounting and visible partial-day coverage.
-- Variable tray intervals, explicit schedule revisions, refinements/retention and actual tray history.
-- Optional break/tray/appointment reminders, snooze, notification controls and a home widget.
-- Calendar/list history, forgotten interval corrections, notes, appointments and historical-target reports.
-- Complete portable ZIP and authenticated encrypted backup/restore, legacy JSON import, previewed CSV and local deletion.
-- Private progress photos, comparison and offline HTML time-lapse export.
-- Wear OS companion, Tile and complication with a durable command queue and phone-authoritative reconciliation.
-- Native Kotlin, Compose Material3, Room, DataStore, Coroutines/Flow and WorkManager.
+---
 
-Android8/API26 or later; target/compile36. Development version1.0.0-dev. See [validation evidence and limitations](docs/validation.md) for the exact tested state; physical-device/OEM acceptance and production release signing are separate gates.
+## 安装与升级
 
-## Build
+* **系统要求**：Android 8.0（API 26）及以上，可与原版 `org.alignertracker.app` 共存。
+* **直接下载**：前往本仓库 [Releases](https://github.com/rain1711/yinji-aligner/releases) 下载 `yinji-v1.0.0-signed.apk` 安装。
+* **自动追踪更新（零联网权限方案）**：推荐在手机上使用开源工具 [Obtainium](https://github.com/ImranR98/Obtainium) 订阅本仓库 Releases，后续发布同签名新版 APK 时可自动提醒并无缝覆盖升级，本地记录完整保留。
+* **国产手机（如荣耀 MagicOS）准点提醒建议**：安装后建议在系统「设置 → 应用 → 应用启动管理」中将「隐迹」改为手动管理并允许自启动与后台活动，同时在应用内「设置 → 提醒设置」开启通知和精确闹钟权限。
 
-Use JDK21, Python3.11+, curl and Android SDK36/build-tools35.0.0; set `ANDROID_HOME` or ignored local.properties.
+---
 
-```sh
-./gradlew spotlessApply
-./scripts/check.sh
-ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest
-ANDROID_SERIAL=emulator-5556 ./gradlew :wear:connectedDebugAndroidTest
+## 本地隔离编译
+
+本项目支持完全隔离在项目内 `.tooling/` 目录编译（不污染本机全局 Android SDK 或 Gradle 缓存）：
+
+```bash
+./scripts/build-yinji-apk.sh
 ```
 
-Phone debug APK: `app/build/outputs/apk/debug/app-debug.apk`; watch: `wear/build/outputs/apk/debug/wear-debug.apk`. Unsigned release APKs are under each module’s `build/outputs/apk/release/`. See [development setup](docs/development.md).
+构建产物输出至 `release-output/`（已写入 `.gitignore`，本地签名密钥位于 `.tooling/keystore/`，请妥善本地备份，切勿提交到仓库）。
 
-## Project
+---
 
-- [Research, competitor comparison and free/paid evidence](docs/research.md)
-- [Product requirements](docs/product.md) · [UX plan](docs/ux.md)
-- [Architecture/API contract](docs/architecture.md) · [Android research](docs/android-research.md)
-- [Roadmap and critical path](docs/roadmap.md) · [Forgejo issues](https://forgejo.server.matejkalc.com/matejkalc/aligner-tracker/issues)
-- [Privacy](docs/privacy.md) · [Backup format](docs/backup-format.md)
-- [Contributing](CONTRIBUTING.md) · [Agent execution instructions](AGENTS.md)
+## 开源协议与上游致谢
 
-Milestones: **Foundation → MVP → Beta → v1.0**. Expanded features are implemented in the existing codebase; [the finite checklist](docs/v1-checklist.md) distinguishes verified software from open acceptance gates. This development build is not declared release-ready. Optional cloud sync is outside scope.
+本项目遵循 **GNU General Public License v3.0 or later（GPL-3.0-or-later）**，详见 [LICENSE](LICENSE)。
 
-## License
-
-Copyright2026 Aligner Tracker contributors. GPL-3.0-or-later; see [LICENSE](LICENSE). Dependency licenses remain their own. No user health data or signing keys belong in this repository.
+* 上游原项目：[KalcMatej99/aligner-tracker](https://github.com/KalcMatej99/aligner-tracker)（Copyright 2026 Matej Kalc and Aligner Tracker contributors）
+* 健康免责声明：本应用并非医疗器械，仅用于个人佩戴时长记录与提醒，请始终遵循正畸医生的专业医嘱。
