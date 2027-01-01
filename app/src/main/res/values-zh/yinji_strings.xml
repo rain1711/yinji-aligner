@@ -46,4 +46,13 @@
     <string name="onboarding_brand_tagline">记录每一刻的隐形蜕变轨迹</string>
     <string name="onboarding_feature_offline">纯本地离线 · 无需账号 · 零广告</string>
     <string name="onboarding_choose_hint">选择你此刻的牙套状态，立即开始记录</string>
+    <string name="onboarding_plan_heading">设定你的矫正方案（可随时修改）</string>
+    <string name="onboarding_plan_hint">先设好每天必戴时长、总副数与每副天数；不清楚的项也可以留空稍后补填。</string>
+    <string name="onboarding_goal_label">每天目标佩戴时长</string>
+    <string name="onboarding_days_label">每副佩戴天数</string>
+    <string name="onboarding_chip_hours">%1$d小时</string>
+    <string name="onboarding_chip_days">%1$d天</string>
+    <string name="onboarding_custom_hours">自定义小时</string>
+    <string name="onboarding_custom_days">自定义天数</string>
+    <string name="today_ring_goal_line">目标 %1$s · %2$s</string>
 </resources>

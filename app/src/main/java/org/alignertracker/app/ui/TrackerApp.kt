@@ -411,9 +411,18 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                             )
                         } else if (state.plan == null) {
                             OnboardingScreen(
-                                busy,
-                                { wearing, _ -> model.startTracking(wearing, startupZone) },
-                                ::openImport,
+                                busy = busy,
+                                onStartWithConfig = { wearing, _, config ->
+                                    model.startTracking(
+                                        wearing = wearing,
+                                        zoneId = startupZone,
+                                        dailyGoalMinutes = config.dailyGoalMinutes,
+                                        totalTrays = config.totalTrays,
+                                        currentTray = config.currentTray,
+                                        daysPerTray = config.daysPerTray,
+                                    )
+                                },
+                                onImport = ::openImport,
                             )
                         } else
                             when (destination) {

@@ -232,17 +232,68 @@ internal fun parseUserHours(value: String): Int? {
         .getOrNull()
 }
 
+data class StartupPlanConfig(
+    val dailyGoalMinutes: Int? = null,
+    val totalTrays: Int? = null,
+    val currentTray: Int? = null,
+    val daysPerTray: Int? = null,
+)
+
 @Composable
-fun OnboardingScreen(busy: Boolean, onStart: (Boolean, String) -> Unit, onImport: () -> Unit) {
+fun OnboardingScreen(busy: Boolean, onStart: (Boolean, String) -> Unit, onImport: () -> Unit) =
+    OnboardingScreen(
+        busy = busy,
+        onStartWithConfig = { wearing, zone, _ -> onStart(wearing, zone) },
+        onImport = onImport,
+    )
+
+@Composable
+fun OnboardingScreen(
+    busy: Boolean,
+    onStartWithConfig: (Boolean, String, StartupPlanConfig) -> Unit,
+    onImport: () -> Unit,
+) {
     var zone by rememberSaveable { mutableStateOf(ZoneId.systemDefault().id) }
     var wearing by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var goalHoursInput by rememberSaveable { mutableStateOf("22") }
+    var totalTraysInput by rememberSaveable { mutableStateOf("") }
+    var currentTrayInput by rememberSaveable { mutableStateOf("1") }
+    var daysPerTrayInput by rememberSaveable { mutableStateOf("7") }
+    var attempted by rememberSaveable { mutableStateOf(false) }
+
+    val parsedGoalMinutes = if (goalHoursInput.isBlank()) null else parseUserHours(goalHoursInput)
+    val goalError =
+        goalHoursInput.isNotBlank() && (parsedGoalMinutes == null || parsedGoalMinutes !in 1..1440)
+    val parsedTotalTrays =
+        if (totalTraysInput.isBlank()) null else parseUserInteger(totalTraysInput)
+    val totalError =
+        totalTraysInput.isNotBlank() && (parsedTotalTrays == null || parsedTotalTrays !in 1..1000)
+    val parsedCurrentTray =
+        if (currentTrayInput.isBlank()) null else parseUserInteger(currentTrayInput)
+    val currentError =
+        currentTrayInput.isNotBlank() &&
+            (parsedCurrentTray == null ||
+                parsedCurrentTray !in 1..1000 ||
+                (parsedTotalTrays != null && parsedCurrentTray > parsedTotalTrays))
+    val parsedDaysPerTray =
+        if (daysPerTrayInput.isBlank()) null else parseUserInteger(daysPerTrayInput)
+    val daysError =
+        daysPerTrayInput.isNotBlank() && (parsedDaysPerTray == null || parsedDaysPerTray !in 1..365)
+    val formValid = !goalError && !totalError && !currentError && !daysError
+
     val yinji = YinjiTheme.colors
     val colors = MaterialTheme.colorScheme
+    val todayInZone = LocalDate.now(ZoneId.of(zone))
+    val nextChangePreview =
+        if (!daysError && parsedDaysPerTray != null && parsedTotalTrays != null && !totalError)
+            todayInZone.plusDays(parsedDaysPerTray.toLong())
+        else null
+
     ScreenColumn {
         // Brand Hero Header
         YinjiCard(
             shape = RoundedCornerShape(26.dp),
-            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 24.dp),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 22.dp),
         ) {
             Column(
                 Modifier.fillMaxWidth(),
@@ -252,7 +303,7 @@ fun OnboardingScreen(busy: Boolean, onStart: (Boolean, String) -> Unit, onImport
                 Image(
                     painter = painterResource(R.drawable.ic_tracker),
                     contentDescription = stringResource(R.string.app_name),
-                    modifier = Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)),
+                    modifier = Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)),
                 )
                 Text(
                     stringResource(R.string.quick_start_title),
@@ -277,6 +328,188 @@ fun OnboardingScreen(busy: Boolean, onStart: (Boolean, String) -> Unit, onImport
             }
         }
 
+        // First-launch Treatment Plan Card (Daily wear goal, Total/Current tray, Days per tray)
+        YinjiCard(shape = RoundedCornerShape(24.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(R.string.onboarding_plan_heading),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    stringResource(R.string.onboarding_plan_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+
+            // 1. Daily wear target presets + custom hours input
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.onboarding_goal_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(20, 21, 22).forEach { hours ->
+                        val selected = goalHoursInput.trim() == hours.toString()
+                        FilterChip(
+                            selected = selected,
+                            onClick = { goalHoursInput = hours.toString() },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = yinji.wearingContainer,
+                                    selectedLabelColor = yinji.onWearingContainer,
+                                ),
+                            label = {
+                                Text(
+                                    stringResource(R.string.onboarding_chip_hours, hours),
+                                    fontWeight =
+                                        if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            },
+                        )
+                    }
+                }
+                Entry(
+                    value = goalHoursInput,
+                    onChange = { goalHoursInput = it },
+                    label = R.string.onboarding_custom_hours,
+                    numeric = true,
+                    error = attempted && goalError,
+                    errorMessage =
+                        if (attempted && goalError) R.string.goal_hours_invalid else null,
+                    enabled = !busy,
+                )
+            }
+
+            // 2. Total trays & Current tray
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stackFields = maxWidth / LocalDensity.current.fontScale < 300.dp
+                if (stackFields) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Entry(
+                            value = totalTraysInput,
+                            onChange = { totalTraysInput = it },
+                            label = R.string.optional_total_trays,
+                            numeric = true,
+                            error = attempted && totalError,
+                            errorMessage =
+                                if (attempted && totalError) R.string.tray_count_invalid else null,
+                            enabled = !busy,
+                        )
+                        Entry(
+                            value = currentTrayInput,
+                            onChange = { currentTrayInput = it },
+                            label = R.string.optional_current_tray,
+                            numeric = true,
+                            error = attempted && currentError,
+                            errorMessage =
+                                if (attempted && currentError) R.string.current_tray_invalid
+                                else null,
+                            enabled = !busy,
+                        )
+                    }
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Entry(
+                            value = totalTraysInput,
+                            onChange = { totalTraysInput = it },
+                            label = R.string.optional_total_trays,
+                            numeric = true,
+                            error = attempted && totalError,
+                            errorMessage =
+                                if (attempted && totalError) R.string.tray_count_invalid else null,
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Entry(
+                            value = currentTrayInput,
+                            onChange = { currentTrayInput = it },
+                            label = R.string.optional_current_tray,
+                            numeric = true,
+                            error = attempted && currentError,
+                            errorMessage =
+                                if (attempted && currentError) R.string.current_tray_invalid
+                                else null,
+                            enabled = !busy,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            // 3. Days per tray presets + custom input
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.onboarding_days_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(7, 10, 14).forEach { days ->
+                        val selected = daysPerTrayInput.trim() == days.toString()
+                        FilterChip(
+                            selected = selected,
+                            onClick = { daysPerTrayInput = days.toString() },
+                            enabled = !busy,
+                            shape = RoundedCornerShape(12.dp),
+                            colors =
+                                FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = yinji.wearingContainer,
+                                    selectedLabelColor = yinji.onWearingContainer,
+                                ),
+                            label = {
+                                Text(
+                                    stringResource(R.string.onboarding_chip_days, days),
+                                    fontWeight =
+                                        if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                            },
+                        )
+                    }
+                }
+                Entry(
+                    value = daysPerTrayInput,
+                    onChange = { daysPerTrayInput = it },
+                    label = R.string.onboarding_custom_days,
+                    numeric = true,
+                    error = attempted && daysError,
+                    errorMessage = if (attempted && daysError) R.string.tray_days_invalid else null,
+                    enabled = !busy,
+                )
+            }
+
+            if (nextChangePreview != null) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = yinji.wearingContainer.copy(alpha = 0.6f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.setup_date_preview,
+                            readableDate(nextChangePreview),
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = yinji.onWearingContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+
         // State picker card
         YinjiCard(shape = RoundedCornerShape(24.dp)) {
             Text(
@@ -294,7 +527,6 @@ fun OnboardingScreen(busy: Boolean, onStart: (Boolean, String) -> Unit, onImport
                     val selected = wearing == state
                     val accent = if (state) yinji.wearing else yinji.removed
                     val container = if (state) yinji.wearingContainer else yinji.removedContainer
-                    val border = if (state) yinji.wearingBorder else yinji.removedBorder
                     val cardShape = RoundedCornerShape(16.dp)
                     Surface(
                         color = if (selected) container else colors.surface,
@@ -344,7 +576,26 @@ fun OnboardingScreen(busy: Boolean, onStart: (Boolean, String) -> Unit, onImport
                 color = colors.onSurfaceVariant,
             )
             Button(
-                onClick = { wearing?.let { onStart(it, zone) } },
+                onClick = {
+                    attempted = true
+                    if (formValid && wearing != null) {
+                        val hasScheduleFields = parsedTotalTrays != null
+                        onStartWithConfig(
+                            wearing!!,
+                            zone,
+                            StartupPlanConfig(
+                                dailyGoalMinutes = parsedGoalMinutes,
+                                totalTrays = parsedTotalTrays,
+                                currentTray =
+                                    if (hasScheduleFields) parsedCurrentTray ?: 1
+                                    else parsedCurrentTray,
+                                daysPerTray =
+                                    if (hasScheduleFields) parsedDaysPerTray
+                                    else if (parsedCurrentTray != null) parsedDaysPerTray else null,
+                            ),
+                        )
+                    }
+                },
                 enabled = !busy && wearing != null,
                 shape = RoundedCornerShape(16.dp),
                 colors =

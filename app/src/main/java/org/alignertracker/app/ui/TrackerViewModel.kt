@@ -133,8 +133,22 @@ class TrackerViewModel(
         viewModelScope.launch { reconcileSafely() }
     }
 
-    fun startTracking(wearing: Boolean, zoneId: String) = operate {
-        repository.startTracking(wearing, zoneId)
+    fun startTracking(
+        wearing: Boolean,
+        zoneId: String,
+        dailyGoalMinutes: Int? = null,
+        totalTrays: Int? = null,
+        currentTray: Int? = null,
+        daysPerTray: Int? = null,
+    ) = operate {
+        repository.startTracking(
+            wearing = wearing,
+            zoneId = zoneId,
+            dailyGoalMinutes = dailyGoalMinutes,
+            totalTrays = totalTrays,
+            currentTray = currentTray,
+            daysPerTray = daysPerTray,
+        )
     }
 
     fun updateTreatmentDetails(

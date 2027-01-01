@@ -235,18 +235,18 @@ internal fun TodayHeroCard(
                     )
                 Box(
                     modifier =
-                        Modifier.size(228.dp).clearAndSetSemantics {
+                        Modifier.size(236.dp).clearAndSetSemantics {
                             contentDescription = dialSummary
                         },
                     contentAlignment = Alignment.Center,
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokeWidth = 15.dp.toPx()
+                        val strokeWidth = 14.dp.toPx()
                         val pad = strokeWidth / 2f + 4.dp.toPx()
                         val arcSize = Size(size.width - pad * 2f, size.height - pad * 2f)
                         val topLeft = Offset(pad, pad)
-                        val startAngle = 140f
-                        val fullSweep = 260f
+                        val startAngle = 145f
+                        val fullSweep = 250f
                         // Background track arc
                         drawArc(
                             color = ringTrack,
@@ -290,9 +290,9 @@ internal fun TodayHeroCard(
                         }
                     }
 
-                    // Center dial content
+                    // Strictly compact center stack well inside the inner circle (zero arc overlap)
                     Column(
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.padding(horizontal = 36.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
@@ -309,7 +309,7 @@ internal fun TodayHeroCard(
                                 else stringResource(R.string.today_value_unknown),
                             style =
                                 MaterialTheme.typography.headlineLarge.copy(
-                                    fontSize = 27.sp,
+                                    fontSize = 25.sp,
                                     fontWeight = FontWeight.Bold,
                                 ),
                             color = colors.onSurface,
@@ -317,39 +317,67 @@ internal fun TodayHeroCard(
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
                         )
-                        val goalBadgeText =
+                        val ringChipText =
                             when {
                                 goalMillis == null -> stringResource(R.string.today_ring_no_target)
-                                goalReached -> stringResource(R.string.today_ring_goal_reached)
+                                goalReached -> stringResource(R.string.history_target_met_badge)
                                 else ->
                                     stringResource(
-                                        R.string.today_ring_remaining_to_goal,
-                                        compactTodayHours(
-                                            ((goalMillis - summary.wornMillis).coerceAtLeast(0L) +
-                                                59_999L) / 60_000L
-                                        ),
+                                        R.string.today_ring_percent,
+                                        (targetFraction * 100f).roundToInt().coerceIn(0, 100),
                                     )
                             }
-                        val percentText =
-                            goalMillis?.let {
-                                stringResource(
-                                    R.string.today_ring_percent,
-                                    (targetFraction * 100f).roundToInt().coerceIn(0, 100),
-                                )
-                            }
-                        Text(
-                            text =
-                                if (percentText != null && !goalReached)
-                                    "$percentText · $goalBadgeText"
-                                else goalBadgeText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (goalReached) yinji.goalMet else colors.onSurfaceVariant,
-                            fontWeight =
-                                if (goalReached) FontWeight.SemiBold else FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                        )
+                        Surface(
+                            shape = CircleShape,
+                            color =
+                                if (goalReached) yinji.goalMetContainer
+                                else yinji.ringTrack.copy(alpha = 0.75f),
+                        ) {
+                            Text(
+                                text = ringChipText,
+                                style = MaterialTheme.typography.labelSmall,
+                                color =
+                                    if (goalReached) yinji.onGoalMetContainer
+                                    else colors.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp),
+                            )
+                        }
                     }
+                }
+
+                // Full-width goal status pill cleanly positioned BELOW the ring (no overlap)
+                val goalLineText =
+                    when {
+                        goalMillis == null -> stringResource(R.string.today_ring_no_target)
+                        goalReached -> stringResource(R.string.today_ring_goal_reached)
+                        else ->
+                            stringResource(
+                                R.string.today_ring_goal_line,
+                                compactTodayHours(summary.goalMinutes.toLong()),
+                                stringResource(
+                                    R.string.today_ring_remaining_to_goal,
+                                    compactTodayHours(
+                                        ((goalMillis - summary.wornMillis).coerceAtLeast(0L) +
+                                            59_999L) / 60_000L
+                                    ),
+                                ),
+                            )
+                    }
+                Surface(
+                    shape = CircleShape,
+                    color = if (goalReached) yinji.goalMetContainer else colors.surface,
+                ) {
+                    Text(
+                        text = goalLineText,
+                        style = MaterialTheme.typography.labelMedium,
+                        color =
+                            if (goalReached) yinji.onGoalMetContainer else colors.onSurfaceVariant,
+                        fontWeight = if (goalReached) FontWeight.SemiBold else FontWeight.Medium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                    )
                 }
 
                 // Since timestamp

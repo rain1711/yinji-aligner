@@ -183,4 +183,30 @@ class QuickStartTest {
         assertNull(day.goalMinutes)
         assertEquals(0, ReportMath.streak(repo.snapshot(), instant))
     }
+
+    @Test
+    fun startupWithGoalAndTraySchedulePersistsAllFieldsAtomically() = runBlocking {
+        repo.startTracking(
+            wearing = true,
+            zoneId = "Asia/Shanghai",
+            dailyGoalMinutes = 1320,
+            totalTrays = 40,
+            currentTray = 1,
+            daysPerTray = 7,
+        )
+        val state = repo.snapshot()
+        assertEquals(1320, state.plan!!.dailyGoalMinutes)
+        assertEquals(40, state.plan.totalTrays)
+        assertEquals(1, state.plan.currentTray)
+        assertEquals(7, state.plan.daysPerTray)
+        assertTrue(state.plan.hasSchedule)
+        assertEquals(1, state.phases.size)
+        assertEquals(1, state.trayHistory.size)
+        assertEquals(1320, state.targetHistory.single().goalMinutes)
+        assertEquals(
+            LocalDate.parse(state.plan.currentTrayStartedOn!!).plusDays(7),
+            WearMath.nextChangeDate(state),
+        )
+        TrackerValidation.snapshot(state, instant)
+    }
 }

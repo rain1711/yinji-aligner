@@ -46,4 +46,13 @@
     <string name="onboarding_brand_tagline">Clear aligner wear &amp; progress tracker</string>
     <string name="onboarding_feature_offline">100% offline · No account · Zero ads</string>
     <string name="onboarding_choose_hint">Pick your current aligner state to begin right away</string>
+    <string name="onboarding_plan_heading">Your treatment plan (optional)</string>
+    <string name="onboarding_plan_hint">Set your daily wear goal, tray count and days per tray now, or edit anytime later.</string>
+    <string name="onboarding_goal_label">Daily wear target</string>
+    <string name="onboarding_days_label">Days per tray</string>
+    <string name="onboarding_chip_hours">%1$dh</string>
+    <string name="onboarding_chip_days">%1$dd</string>
+    <string name="onboarding_custom_hours">Custom hours</string>
+    <string name="onboarding_custom_days">Custom days</string>
+    <string name="today_ring_goal_line">Target %1$s · %2$s</string>
 </resources>

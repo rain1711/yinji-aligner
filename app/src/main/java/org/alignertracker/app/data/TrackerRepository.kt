@@ -77,9 +77,32 @@ class TrackerRepository(
     }
 
     /** The successful transaction, not screen creation, defines the first recorded instant. */
-    suspend fun startTracking(wearing: Boolean, zoneId: String = ZoneId.systemDefault().id) {
+    suspend fun startTracking(
+        wearing: Boolean,
+        zoneId: String = ZoneId.systemDefault().id,
+        dailyGoalMinutes: Int? = null,
+        totalTrays: Int? = null,
+        currentTray: Int? = null,
+        daysPerTray: Int? = null,
+    ) {
         database.withTransaction {
-            start(TreatmentPlan(zoneId = zoneId, trackingStartedAt = clock.millis()), wearing)
+            val nowMillis = clock.millis()
+            val today =
+                Instant.ofEpochMilli(nowMillis).atZone(ZoneId.of(zoneId)).toLocalDate().toString()
+            val hasTrayInfo = totalTrays != null || currentTray != null || daysPerTray != null
+            start(
+                TreatmentPlan(
+                    startDate = if (hasTrayInfo) today else null,
+                    totalTrays = totalTrays,
+                    currentTray = currentTray,
+                    daysPerTray = daysPerTray,
+                    currentTrayStartedOn = if (hasTrayInfo) today else null,
+                    dailyGoalMinutes = dailyGoalMinutes,
+                    zoneId = zoneId,
+                    trackingStartedAt = nowMillis,
+                ),
+                wearing,
+            )
         }
     }
 
