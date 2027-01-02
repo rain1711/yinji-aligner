@@ -14,6 +14,16 @@ import kotlinx.coroutines.flow.map
 
 private val Context.reminderDataStore by preferencesDataStore(name = "reminders")
 
+enum class LiveStatusMode(val key: String) {
+    OFF("off"),
+    OUT_ONLY("out_only"),
+    ALWAYS("always");
+
+    companion object {
+        fun fromKey(key: String?): LiveStatusMode = entries.firstOrNull { it.key == key } ?: OFF
+    }
+}
+
 data class ReminderPreferences(
     val enabled: Boolean = false,
     val breakMinutes: Int = 30,
@@ -22,6 +32,7 @@ data class ReminderPreferences(
     val streaksEnabled: Boolean = false,
     val trayReminderHour: Int = 9,
     val trayReminderMinute: Int = 0,
+    val liveStatusMode: LiveStatusMode = LiveStatusMode.OFF,
 )
 
 class ReminderSettings(context: Context) {
@@ -32,6 +43,7 @@ class ReminderSettings(context: Context) {
     private val preciseKey = booleanPreferencesKey("precise")
     private val trayHourKey = intPreferencesKey("tray_reminder_hour")
     private val trayMinuteKey = intPreferencesKey("tray_reminder_minute")
+    private val liveStatusModeKey = stringPreferencesKey("live_status_mode")
     val preferences: Flow<ReminderPreferences> =
         store.data.map {
             ReminderPreferences(
@@ -42,6 +54,7 @@ class ReminderSettings(context: Context) {
                 streaksEnabled = it[booleanPreferencesKey("streaks_enabled")] ?: false,
                 trayReminderHour = (it[trayHourKey] ?: 9).coerceIn(0, 23),
                 trayReminderMinute = (it[trayMinuteKey] ?: 0).coerceIn(0, 59),
+                liveStatusMode = LiveStatusMode.fromKey(it[liveStatusModeKey]),
             )
         }
 
@@ -60,6 +73,7 @@ class ReminderSettings(context: Context) {
             it[booleanPreferencesKey("streaks_enabled")] = preferences.streaksEnabled
             it[trayHourKey] = preferences.trayReminderHour
             it[trayMinuteKey] = preferences.trayReminderMinute
+            it[liveStatusModeKey] = preferences.liveStatusMode.key
         }
     }
 

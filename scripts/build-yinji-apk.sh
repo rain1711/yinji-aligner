@@ -41,9 +41,10 @@ PASS="$(cat "$KEY_PASS_FILE")"
 cd "$ROOT"
 ./gradlew --no-daemon :app:assembleRelease
 
+VERSION_NAME="$(grep -E 'versionName\s*=' "$ROOT/app/build.gradle.kts" | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')"
 UNSIGNED="$ROOT/app/build/outputs/apk/release/app-release-unsigned.apk"
 ALIGNED="$OUT_DIR/yinji-aligned.apk"
-SIGNED="$OUT_DIR/yinji-v1.0.0-signed.apk"
+SIGNED="$OUT_DIR/yinji-v${VERSION_NAME}-signed.apk"
 
 rm -f "$ALIGNED" "$SIGNED" "$SIGNED.idsig"
 "$BUILD_TOOLS/zipalign" -p -f 4 "$UNSIGNED" "$ALIGNED"

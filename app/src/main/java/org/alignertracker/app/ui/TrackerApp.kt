@@ -229,6 +229,17 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                 .getNotificationChannel(ReminderScheduler.TRAY_CHANNEL)
                 ?.importance != NotificationManager.IMPORTANCE_NONE
         }
+    val liveStatusChannelAllowed =
+        androidx.compose.runtime.remember(permissionEpoch) {
+            context
+                .getSystemService(NotificationManager::class.java)
+                .getNotificationChannel(ReminderScheduler.LIVE_STATUS_CHANNEL)
+                ?.importance != NotificationManager.IMPORTANCE_NONE
+        }
+    val promotedNotificationsAllowed =
+        androidx.compose.runtime.remember(permissionEpoch) {
+            org.alignertracker.app.reminders.LiveStatusNotification.canPostPromoted(context)
+        }
     BackHandler(backStack.isNotEmpty() || destination != Destination.TODAY) { goBack() }
     Scaffold(
         topBar = {
@@ -446,6 +457,21 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                             )
                                         }
                                         .onFailure { model.reportError(pickerFailure) }
+                                },
+                                liveStatusChannelAllowed = liveStatusChannelAllowed,
+                                promotedNotificationsAllowed = promotedNotificationsAllowed,
+                                onOpenPromotionSettings = {
+                                    val promotionIntent =
+                                        org.alignertracker.app.reminders.LiveStatusNotification
+                                            .promotionSettingsIntent(context)
+                                    val fallbackIntent =
+                                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(
+                                                Settings.EXTRA_APP_PACKAGE,
+                                                context.packageName,
+                                            )
+                                    runCatching { context.startActivity(promotionIntent) }
+                                        .onFailure { launchIntent(fallbackIntent) }
                                 },
                             )
                         } else if (state.plan == null) {

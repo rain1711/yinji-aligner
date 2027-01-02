@@ -104,7 +104,33 @@
     <string name="csv_import_empty">No valid rows found in this CSV. Export the template for supported columns.</string>
     <string name="csv_import_needs_plan">Set up your treatment plan first before importing past tray records.</string>
 
+    <string name="channel_live_status">Live status &amp; capsule timer</string>
+    <string name="channel_live_status_desc">Silent live chronometer for Android 16 Live Updates and Honor Magic Capsule</string>
+    <string name="live_capsule_heading">Live capsule / status bar timer</string>
+    <string name="live_capsule_help">Adapts Android 16 Live Updates (Honor MagicOS 10 Magic Capsule) with a silent OS-driven live timer and one-tap IN/OUT control. Uses no background ticking service.</string>
+    <string name="live_capsule_mode_off">Off</string>
+    <string name="live_capsule_mode_out_only">Removed only</string>
+    <string name="live_capsule_mode_always">Always on</string>
+    <string name="live_capsule_channel_allowed">Live status channel is enabled.</string>
+    <string name="live_capsule_channel_blocked">Live status channel is blocked in system settings.</string>
+    <string name="live_capsule_promoted_allowed">System Live Updates / Magic Capsule permission is allowed.</string>
+    <string name="live_capsule_promoted_blocked">System Live Updates permission is not enabled yet. Tap below to allow capsule display.</string>
+    <string name="live_capsule_open_promotion_settings">Open Live Updates / capsule settings</string>
+    <string name="live_capsule_oem_tip">Honor MagicOS tip: if the top capsule does not appear, enable Live Updates / Magic Capsule for Yinji in System Settings → Notifications &amp; status bar, and allow background launch.</string>
+
+    <string name="live_capsule_title_in">Wearing aligners</string>
+    <string name="live_capsule_title_in_tray">Wearing · Tray %1$d/%2$d</string>
+    <string name="live_capsule_title_out">Removed · Put back soon</string>
+    <string name="live_capsule_title_out_due">Removed · Put back by %1$s</string>
+    <string name="live_capsule_title_out_over">Removed · Break overdue</string>
+    <string name="live_capsule_body_in_goal_met">Daily target reached (%1$s worn) · Timer active</string>
+    <string name="live_capsule_body_in_progress">Worn %1$s / %2$s · %3$s left</string>
+    <string name="live_capsule_body_in_no_goal">Worn today %1$s · Session active</string>
+    <string name="live_capsule_body_out_budget">Break budget left %1$s · Worn %2$s</string>
+    <string name="live_capsule_body_out_exceeded">Break over by %1$s · Worn %2$s</string>
+    <string name="live_capsule_body_out_no_goal">Worn today %1$s · Break timer active</string>
+
     <string name="about_version_title">About Yinji</string>
-    <string name="about_version_summary">v1.0.0 · 100% offline · GPL-3.0</string>
+    <string name="about_version_summary">v1.1.0 · 100% offline · GPL-3.0</string>
     <string name="about_version_body">Yinji never requests internet permission. To upgrade, install a newer APK signed with the same key from your GitHub Releases (or track releases with Obtainium) without losing local records.</string>
 </resources>

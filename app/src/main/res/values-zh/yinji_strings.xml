@@ -104,7 +104,33 @@
     <string name="csv_import_empty">未在此 CSV 中识别到有效数据行，请先导出模板对照格式填写。</string>
     <string name="csv_import_needs_plan">导入过往副数记录前，请先完成基础矫正方案设置。</string>
 
+    <string name="channel_live_status">实时状态与灵动胶囊计时</string>
+    <string name="channel_live_status_desc">静音常驻的实时佩戴计时通知，适配 Android 16 实况通知与荣耀灵动胶囊</string>
+    <string name="live_capsule_heading">灵动胶囊 / 状态栏实况计时</string>
+    <string name="live_capsule_help">基于 Android 16 标准实况通知（适配荣耀 MagicOS 10 灵动胶囊），由系统原生驱动实时计时并提供一键戴上/摘下按钮，零后台常驻服务、不额外耗电。</string>
+    <string name="live_capsule_mode_off">关闭</string>
+    <string name="live_capsule_mode_out_only">仅摘除时</string>
+    <string name="live_capsule_mode_always">全程常驻</string>
+    <string name="live_capsule_channel_allowed">实时状态通知通道已开启。</string>
+    <string name="live_capsule_channel_blocked">实时状态通知通道已在系统设置中被关闭。</string>
+    <string name="live_capsule_promoted_allowed">已获得系统实况通知 / 灵动胶囊展示权限。</string>
+    <string name="live_capsule_promoted_blocked">尚未开启系统实况通知权限，点击下方按钮前往允许展示。</string>
+    <string name="live_capsule_open_promotion_settings">打开灵动胶囊 / 实况通知权限</string>
+    <string name="live_capsule_oem_tip">荣耀 MagicOS 提示：如顶部未折叠为胶囊，请在系统「设置 → 通知和状态栏 → 灵动胶囊 / 实况通知」中允许隐迹展示；旧版本系统会自动以锁屏/状态栏实时计时通知呈现。</string>
+
+    <string name="live_capsule_title_in">佩戴中</string>
+    <string name="live_capsule_title_in_tray">佩戴中 · 第 %1$d/%2$d 副</string>
+    <string name="live_capsule_title_out">已摘除 · 记得及时戴回</string>
+    <string name="live_capsule_title_out_due">已摘除 · 建议 %1$s 前戴回</string>
+    <string name="live_capsule_title_out_over">已摘除 · 已超过提醒时长</string>
+    <string name="live_capsule_body_in_goal_met">今日目标已达成（已戴 %1$s）· 计时中</string>
+    <string name="live_capsule_body_in_progress">今日已戴 %1$s / %2$s · 还差 %3$s</string>
+    <string name="live_capsule_body_in_no_goal">今日已戴 %1$s · 本次佩戴计时中</string>
+    <string name="live_capsule_body_out_budget">今日可摘余额 %1$s · 已戴 %2$s</string>
+    <string name="live_capsule_body_out_exceeded">今日摘除已超 %1$s · 已戴 %2$s</string>
+    <string name="live_capsule_body_out_no_goal">今日已戴 %1$s · 摘除计时中</string>
+
     <string name="about_version_title">关于隐迹与更新说明</string>
-    <string name="about_version_summary">v1.0.0 · 零联网权限 · GPL-3.0</string>
+    <string name="about_version_summary">v1.1.0 · 零联网权限 · GPL-3.0</string>
     <string name="about_version_body">隐迹坚持不申请联网权限以保护隐私。后续版本只需下载同签名的新版 APK 直接覆盖安装（或用开源工具 Obtainium 订阅你的 GitHub Releases 自动检测更新），本地佩戴记录会完整保留。</string>
 </resources>

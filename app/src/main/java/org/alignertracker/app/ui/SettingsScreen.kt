@@ -39,6 +39,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalTime
 import org.alignertracker.app.R
 import org.alignertracker.app.domain.TreatmentPlan
+import org.alignertracker.app.reminders.LiveStatusMode
 import org.alignertracker.app.reminders.ReminderPreferences
 
 @Composable
@@ -67,6 +68,9 @@ fun SettingsScreen(
     onLanguageApplied: () -> Unit = {},
     onExportCsvTemplate: () -> Unit = {},
     onImportExternalCsv: () -> Unit = {},
+    liveStatusChannelAllowed: Boolean = true,
+    promotedNotificationsAllowed: Boolean = false,
+    onOpenPromotionSettings: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val yinji = YinjiTheme.colors
@@ -87,6 +91,11 @@ fun SettingsScreen(
         }
     var pickingTrayTime by rememberSaveable { mutableStateOf(false) }
     var precise by rememberSaveable(preferences.precise) { mutableStateOf(preferences.precise) }
+    var liveStatusModeKey by
+        rememberSaveable(preferences.liveStatusMode.key) {
+            mutableStateOf(preferences.liveStatusMode.key)
+        }
+    val liveStatusMode = LiveStatusMode.fromKey(liveStatusModeKey)
     var delay by
         rememberSaveable(preferences.breakMinutes) {
             mutableStateOf(preferences.breakMinutes.toString())
@@ -231,6 +240,82 @@ fun SettingsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(
+                    stringResource(R.string.live_capsule_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    stringResource(R.string.live_capsule_help),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(
+                            LiveStatusMode.OFF to R.string.live_capsule_mode_off,
+                            LiveStatusMode.OUT_ONLY to R.string.live_capsule_mode_out_only,
+                            LiveStatusMode.ALWAYS to R.string.live_capsule_mode_always,
+                        )
+                        .forEach { (mode, labelRes) ->
+                            val selected = liveStatusMode == mode
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    liveStatusModeKey = mode.key
+                                    if (mode != LiveStatusMode.OFF && !notificationsAllowed) {
+                                        onRequestNotifications()
+                                    }
+                                },
+                                enabled = !busy,
+                                shape = RoundedCornerShape(12.dp),
+                                colors =
+                                    FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = yinji.wearingContainer,
+                                        selectedLabelColor = yinji.onWearingContainer,
+                                    ),
+                                label = {
+                                    Text(
+                                        stringResource(labelRes),
+                                        fontWeight =
+                                            if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    )
+                                },
+                            )
+                        }
+                }
+                if (liveStatusMode != LiveStatusMode.OFF) {
+                    Text(
+                        stringResource(
+                            if (liveStatusChannelAllowed) R.string.live_capsule_channel_allowed
+                            else R.string.live_capsule_channel_blocked
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    if (android.os.Build.VERSION.SDK_INT >= 36) {
+                        Text(
+                            stringResource(
+                                if (promotedNotificationsAllowed)
+                                    R.string.live_capsule_promoted_allowed
+                                else R.string.live_capsule_promoted_blocked
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color =
+                                if (promotedNotificationsAllowed) yinji.goalMet
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        TextButton(onClick = onOpenPromotionSettings) {
+                            Text(stringResource(R.string.live_capsule_open_promotion_settings))
+                        }
+                    }
+                    Text(
+                        stringResource(R.string.live_capsule_oem_tip),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ToggleRow(stringResource(R.string.precise_reminders), precise, !busy) { value ->
                     precise = value
                     if (value && !exactAllowed) onRequestExact()
@@ -251,6 +336,7 @@ fun SettingsScreen(
                                     streaksEnabled = preferences.streaksEnabled,
                                     trayReminderHour = trayHour,
                                     trayReminderMinute = trayMinute,
+                                    liveStatusMode = liveStatusMode,
                                 )
                             )
                     },

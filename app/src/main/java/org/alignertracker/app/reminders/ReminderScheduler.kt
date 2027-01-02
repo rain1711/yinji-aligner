@@ -66,6 +66,20 @@ class ReminderScheduler(
                 )
                 .apply { lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE }
         )
+        notificationManager.createNotificationChannel(
+            NotificationChannel(
+                    LIVE_STATUS_CHANNEL,
+                    context.getString(R.string.channel_live_status),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                )
+                .apply {
+                    description = context.getString(R.string.channel_live_status_desc)
+                    setSound(null, null)
+                    enableVibration(false)
+                    setShowBadge(false)
+                    lockscreenVisibility = NotificationCompat.VISIBILITY_PUBLIC
+                }
+        )
     }
 
     suspend fun reconcile() {
@@ -100,9 +114,15 @@ class ReminderScheduler(
             if (exception is kotlinx.coroutines.CancellationException) throw exception
         }
         val prefs = settings.preferences.first()
+        syncLiveStatus(snapshot, prefs)
+        val liveActive =
+            snapshot.plan != null &&
+                !snapshot.plan.completed &&
+                prefs.liveStatusMode != LiveStatusMode.OFF
         if (
             snapshot.plan == null ||
-                ((snapshot.plan.completed || (!prefs.enabled && !prefs.trayEnabled)) &&
+                ((snapshot.plan.completed ||
+                    (!prefs.enabled && !prefs.trayEnabled && !liveActive)) &&
                     snapshot.appointments.none {
                         !it.completed && it.reminderMinutesBefore != null
                     })
@@ -309,6 +329,29 @@ class ReminderScheduler(
             reconcileLocked()
         }
 
+    private fun syncLiveStatus(
+        snapshot: org.alignertracker.app.domain.TrackerSnapshot,
+        prefs: ReminderPreferences,
+    ) {
+        if (
+            !LiveStatusNotification.shouldShow(snapshot, prefs) ||
+                !canNotifyChannel(LIVE_STATUS_CHANNEL)
+        ) {
+            notificationManager.cancel(LiveStatusNotification.NOTIFICATION_ID)
+            return
+        }
+        val notification = LiveStatusNotification.build(context, snapshot, prefs)
+        if (notification == null) {
+            notificationManager.cancel(LiveStatusNotification.NOTIFICATION_ID)
+            return
+        }
+        try {
+            notificationManager.notify(LiveStatusNotification.NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+            /* Notification permission revoked: leave cancelled until granted. */
+        }
+    }
+
     private fun cancelVisible(kind: String) {
         notificationManager.activeNotifications
             .filter { it.id == code(kind) }
@@ -321,6 +364,7 @@ class ReminderScheduler(
             alarmManager.cancel(intent(kind))
             cancelVisible(kind)
         }
+        notificationManager.cancel(LiveStatusNotification.NOTIFICATION_ID)
         WorkManager.getInstance(context).cancelUniqueWork(RECOVERY_WORK)
         WorkManager.getInstance(context).cancelUniqueWork(IMMEDIATE_WORK)
     }
@@ -332,12 +376,14 @@ class ReminderScheduler(
             reconcileLocked()
         }
 
-    private fun canNotify(kind: String): Boolean =
+    private fun canNotify(kind: String): Boolean = canNotifyChannel(channel(kind))
+
+    private fun canNotifyChannel(channelId: String): Boolean =
         (Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled() &&
-            notificationManager.getNotificationChannel(channel(kind))?.importance !=
+            notificationManager.getNotificationChannel(channelId)?.importance !=
                 NotificationManager.IMPORTANCE_NONE
 
     private fun intent(kind: String, key: String = ""): PendingIntent =
@@ -355,6 +401,7 @@ class ReminderScheduler(
         const val BREAK_CHANNEL = "break_reminders"
         const val TRAY_CHANNEL = "tray_reminders"
         const val APPOINTMENT_CHANNEL = "appointment_reminders"
+        const val LIVE_STATUS_CHANNEL = "live_status"
         const val RECOVERY_WORK = "reminder_periodic_recovery"
         const val IMMEDIATE_WORK = "reminder_event_recovery"
 
