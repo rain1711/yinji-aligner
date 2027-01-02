@@ -79,9 +79,14 @@
 
     <string name="history_add_missing_interval">+ Log missed break / wear</string>
     <string name="history_missing_dialog_title">Log a missed interval</string>
+    <string name="history_missing_dialog_help">Insert a missed removed or wearing period inside an existing interval, or earlier before your first recorded event.</string>
     <string name="history_missing_state_label">State during missed period</string>
     <string name="history_missing_start">Start</string>
     <string name="history_missing_end">End</string>
+    <string name="history_missing_duration_preview">Duration: %1$s</string>
+    <string name="history_missing_future_error">End time cannot be later than the current time.</string>
+    <string name="history_missing_crosses_switch">This time range crosses an existing switch. Shorten the range or tap that switch in the list to edit its time.</string>
+    <string name="history_missing_extends_start_note">Starts before your first recorded time (%1$s). Saving will extend your tracking start back to this interval.</string>
 
     <string name="phase_initial_localized">Initial treatment</string>
     <string name="backfill_history_title">Backfill a past tray</string>
@@ -219,6 +224,6 @@
     <string name="expense_cat_other">Other</string>
 
     <string name="about_version_title">About Yinji</string>
-    <string name="about_version_summary">v1.2.0 · 100% offline · GPL-3.0</string>
+    <string name="about_version_summary">v1.2.1 · 100% offline · GPL-3.0</string>
     <string name="about_version_body">Yinji never requests internet permission. To upgrade, install a newer APK signed with the same key from your GitHub Releases (or track releases with Obtainium) without losing local records.</string>
 </resources>

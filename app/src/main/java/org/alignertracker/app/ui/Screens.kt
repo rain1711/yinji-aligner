@@ -1609,6 +1609,7 @@ fun HistoryScreen(
         )
     if (showMissingDialog && onAddMissingInterval != null) {
         MissingIntervalQuickDialog(
+            snapshot = snapshot,
             date = date,
             now = now,
             zone = zone,
@@ -1623,6 +1624,7 @@ fun HistoryScreen(
 
 @Composable
 private fun MissingIntervalQuickDialog(
+    snapshot: TrackerSnapshot,
     date: LocalDate,
     now: Instant,
     zone: ZoneId,
@@ -1631,26 +1633,115 @@ private fun MissingIntervalQuickDialog(
     onSave: (Long, Long, Boolean) -> Unit,
 ) {
     val yinji = YinjiTheme.colors
-    val nowMillis = now.toEpochMilli()
-    val defaultStart =
-        minOf(
-            date.atTime(12, 0).atZone(zone).toInstant().toEpochMilli(),
-            (nowMillis - 30 * 60_000L).coerceAtLeast(0L),
-        )
-    val defaultEnd = minOf(defaultStart + 30 * 60_000L, nowMillis)
-    var wearingState by rememberSaveable(date.toString()) { mutableStateOf(false) }
-    var startMillis by rememberSaveable(date.toString()) { mutableStateOf<Long?>(defaultStart) }
-    var endMillis by rememberSaveable(date.toString()) { mutableStateOf<Long?>(defaultEnd) }
-    var invalid by rememberSaveable { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
+    val today = now.atZone(zone).toLocalDate()
+    val plan = snapshot.plan
+    val events = snapshot.events
+    val firstEvent = events.firstOrNull()
+
+    // Compute stable minute-aligned initial defaults once when dialog opens for this date.
+    val initial =
+        androidx.compose.runtime.remember(date, plan?.trackingStartedAt) {
+            val nowMin = now.atZone(zone).withSecond(0).withNano(0).toInstant().toEpochMilli()
+            val maxEnd = minOf(nowMin - 60_000L, plan?.completedAt ?: Long.MAX_VALUE)
+            val chosenEnd =
+                if (date == today) {
+                    maxEnd.coerceAtLeast(
+                        date.atStartOfDay(zone).toInstant().toEpochMilli() + 60_000L
+                    )
+                } else {
+                    minOf(date.atTime(12, 30).atZone(zone).toInstant().toEpochMilli(), maxEnd)
+                }
+            val candidateStart =
+                if (date == today) {
+                    val lastAt = events.lastOrNull()?.at
+                    if (lastAt != null && chosenEnd - lastAt >= 5 * 60_000L) {
+                        maxOf(((lastAt / 60_000L) + 1L) * 60_000L, chosenEnd - 30 * 60_000L)
+                    } else {
+                        (chosenEnd - 30 * 60_000L).coerceAtLeast(
+                            date.atStartOfDay(zone).toInstant().toEpochMilli()
+                        )
+                    }
+                } else {
+                    chosenEnd - 30 * 60_000L
+                }
+            val safeStart = candidateStart.coerceAtMost(chosenEnd - 60_000L)
+            val surroundingWearing =
+                events.lastOrNull { it.at < safeStart }?.wearing ?: firstEvent?.wearing ?: true
+            Triple(safeStart, chosenEnd, !surroundingWearing)
+        }
+
+    val initStartZoned = Instant.ofEpochMilli(initial.first).atZone(zone)
+    val initEndZoned = Instant.ofEpochMilli(initial.second).atZone(zone)
+    var wearingState by rememberSaveable(date.toString()) { mutableStateOf(initial.third) }
+    var startDate by
+        rememberSaveable(date.toString()) {
+            mutableStateOf(initStartZoned.toLocalDate().toString())
+        }
+    var startTime by
+        rememberSaveable(date.toString()) {
+            mutableStateOf("%02d:%02d".format(initStartZoned.hour, initStartZoned.minute))
+        }
+    var endDate by
+        rememberSaveable(date.toString()) { mutableStateOf(initEndZoned.toLocalDate().toString()) }
+    var endTime by
+        rememberSaveable(date.toString()) {
+            mutableStateOf("%02d:%02d".format(initEndZoned.hour, initEndZoned.minute))
+        }
+
+    val parsedStartDate = runCatching { LocalDate.parse(startDate) }.getOrNull()
+    val parsedEndDate = runCatching { LocalDate.parse(endDate) }.getOrNull()
+    val startMillis = parsePickerTime(parsedStartDate, startTime, zone)
+    val endMillis = parsePickerTime(parsedEndDate, endTime, zone)
+    val upperBound = minOf(plan?.completedAt ?: now.toEpochMilli(), now.toEpochMilli())
+
+    // Live inline validation mirroring TrackerRepository.insertMissingInterval exactly
+    val validationIssue: Int? =
+        when {
+            startMillis == null || endMillis == null -> R.string.timestamp_invalid
+            startMillis >= endMillis -> R.string.error_missing_interval_order
+            endMillis > upperBound -> R.string.history_missing_future_error
+            snapshot.trackingGaps.any { startMillis < it.endAt && endMillis > it.startAt } ->
+                R.string.error_missing_interval_gap
+            firstEvent != null &&
+                (startMillis < firstEvent.at ||
+                    (startMillis == firstEvent.at && wearingState != firstEvent.wearing)) -> {
+                val secondAt = events.getOrNull(1)?.at
+                if (secondAt != null && endMillis >= secondAt)
+                    R.string.history_missing_crosses_switch
+                else null
+            }
+            else -> {
+                val ownerIdx = events.indexOfLast { it.at < startMillis }
+                if (ownerIdx < 0) R.string.error_missing_interval_bounds
+                else {
+                    val owner = events[ownerIdx]
+                    val nextAt = events.getOrNull(ownerIdx + 1)?.at
+                    when {
+                        nextAt != null && endMillis >= nextAt ->
+                            R.string.history_missing_crosses_switch
+                        owner.wearing == wearingState -> R.string.error_missing_interval_state
+                        else -> null
+                    }
+                }
+            }
+        }
+
+    val extendsEarlier =
+        firstEvent != null &&
+            startMillis != null &&
+            startMillis < firstEvent.at &&
+            validationIssue == null
+
     TrackerDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(R.string.history_missing_dialog_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    stringResource(R.string.missing_interval_hint),
+                    stringResource(R.string.history_missing_dialog_help),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = colors.onSurfaceVariant,
                 )
                 Text(
                     stringResource(R.string.history_missing_state_label),
@@ -1681,12 +1772,21 @@ private fun MissingIntervalQuickDialog(
                     stringResource(R.string.history_missing_start),
                     style = MaterialTheme.typography.labelLarge,
                 )
-                MomentField(
-                    value = defaultStart,
-                    onChange = {
-                        startMillis = it
-                        invalid = false
+                DateField(
+                    value = startDate,
+                    onChange = { chosen ->
+                        startDate = chosen
+                        if (endDate < chosen) endDate = chosen
                     },
+                    label = R.string.picker_date,
+                    latest = today,
+                    enabled = !busy,
+                )
+                TimeField(
+                    value = startTime,
+                    onChange = { startTime = it },
+                    label = R.string.choose_time,
+                    date = parsedStartDate,
                     zone = zone,
                     enabled = !busy,
                 )
@@ -1694,28 +1794,57 @@ private fun MissingIntervalQuickDialog(
                     stringResource(R.string.history_missing_end),
                     style = MaterialTheme.typography.labelLarge,
                 )
-                MomentField(
-                    value = defaultEnd,
-                    onChange = {
-                        endMillis = it
-                        invalid = false
-                    },
+                DateField(
+                    value = endDate,
+                    onChange = { endDate = it },
+                    label = R.string.picker_date,
+                    latest = today,
+                    enabled = !busy,
+                )
+                TimeField(
+                    value = endTime,
+                    onChange = { endTime = it },
+                    label = R.string.choose_time,
+                    date = parsedEndDate,
                     zone = zone,
                     enabled = !busy,
                 )
-                if (invalid) ErrorText(R.string.correction_form_invalid)
+                if (startMillis != null && endMillis != null && endMillis > startMillis) {
+                    Text(
+                        stringResource(
+                            R.string.history_missing_duration_preview,
+                            durationLabel(endMillis - startMillis),
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = yinji.wearing,
+                    )
+                }
+                if (extendsEarlier) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = yinji.wearingContainer.copy(alpha = 0.6f),
+                    ) {
+                        Text(
+                            stringResource(
+                                R.string.history_missing_extends_start_note,
+                                readableTime(firstEvent!!.at, zone),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = yinji.onWearingContainer,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+                if (validationIssue != null) {
+                    ErrorText(validationIssue)
+                }
             }
         },
         confirmButton = {
             TextButton(
-                enabled = !busy,
-                onClick = {
-                    val s = startMillis
-                    val e = endMillis
-                    val valid = s != null && e != null && s < e && e <= Instant.now().toEpochMilli()
-                    invalid = !valid
-                    if (valid) onSave(s!!, e!!, wearingState)
-                },
+                enabled =
+                    !busy && validationIssue == null && startMillis != null && endMillis != null,
+                onClick = { onSave(startMillis!!, endMillis!!, wearingState) },
             ) {
                 Text(stringResource(if (busy) R.string.saving else R.string.save_correction))
             }

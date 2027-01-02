@@ -706,7 +706,7 @@ fun JournalScreen(snapshot: TrackerSnapshot, model: TrackerViewModel, busy: Bool
                 TextButton(
                     onClick = {
                         if (start != null && end != null)
-                            model.insertMissingInterval(start, end, missingWearing)
+                            model.insertMissingInterval(start, end, missingWearing) { editor = "" }
                         correctionConfirm = false
                     },
                     enabled = !busy,

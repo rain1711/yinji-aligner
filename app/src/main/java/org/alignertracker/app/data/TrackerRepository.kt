@@ -390,24 +390,86 @@ class TrackerRepository(
             val plan = requirePlan()
             require(startAt < endAt) { "Missing interval end must follow its start." }
             val events = dao.events()
+            val first = events.firstOrNull()
+            require(first != null) { "Missing interval must start inside tracked history." }
+            val upperBound = minOf(plan.completedAt ?: clock.millis(), clock.millis())
+            require(startAt >= 0L && endAt <= upperBound) {
+                "Missing interval must stay strictly inside one existing interval."
+            }
+            require(dao.trackingGaps().none { startAt < it.endAt && endAt > it.startAt }) {
+                "Missing interval cannot overlap untracked coverage."
+            }
+
+            if (startAt < first.at || (startAt == first.at && wearing != first.wearing)) {
+                val secondAt = events.getOrNull(1)?.at
+                if (secondAt != null) {
+                    require(endAt < secondAt) {
+                        "Missing interval must stay strictly inside one existing interval."
+                    }
+                }
+                when {
+                    endAt < first.at && wearing != first.wearing -> {
+                        check(events.size <= TrackerValidation.MAX_EVENTS - 1) {
+                            "Event limit reached."
+                        }
+                        dao.updateEvent(first.copy(at = endAt))
+                        dao.insertEvent(EventEntity(at = startAt, wearing = wearing))
+                    }
+                    endAt < first.at && wearing == first.wearing -> {
+                        check(events.size <= TrackerValidation.MAX_EVENTS - 2) {
+                            "Event limit reached."
+                        }
+                        dao.insertEvent(EventEntity(at = startAt, wearing = wearing))
+                        dao.insertEvent(EventEntity(at = endAt, wearing = !wearing))
+                    }
+                    endAt == first.at && wearing == first.wearing -> {
+                        dao.updateEvent(first.copy(at = startAt))
+                    }
+                    endAt == first.at && wearing != first.wearing -> {
+                        check(events.size <= TrackerValidation.MAX_EVENTS - 1) {
+                            "Event limit reached."
+                        }
+                        dao.insertEvent(EventEntity(at = startAt, wearing = wearing))
+                    }
+                    wearing == first.wearing -> {
+                        dao.updateEvent(first.copy(at = startAt))
+                    }
+                    else -> {
+                        check(events.size <= TrackerValidation.MAX_EVENTS - 1) {
+                            "Event limit reached."
+                        }
+                        dao.updateEvent(first.copy(at = endAt))
+                        dao.insertEvent(EventEntity(at = startAt, wearing = wearing))
+                    }
+                }
+                if (startAt < plan.trackingStartedAt) {
+                    dao.updatePlan(PlanEntity.from(plan.copy(trackingStartedAt = startAt)))
+                }
+                TrackerValidation.snapshot(
+                    snapshotInside(),
+                    clock.instant(),
+                    expanded = dao.phases().isNotEmpty(),
+                )
+                bumpState()
+                return@withTransaction
+            }
+
             check(events.size <= TrackerValidation.MAX_EVENTS - 2) { "Event limit reached." }
             val ownerIndex = events.indexOfLast { it.at < startAt }
             require(ownerIndex >= 0) { "Missing interval must start inside tracked history." }
             val owner = events[ownerIndex]
-            val boundary =
-                minOf(
-                    events.getOrNull(ownerIndex + 1)?.at ?: Long.MAX_VALUE,
-                    plan.completedAt ?: clock.millis(),
-                    clock.millis(),
-                )
-            require(endAt < boundary) {
-                "Missing interval must stay strictly inside one existing interval."
+            val nextAt = events.getOrNull(ownerIndex + 1)?.at
+            if (nextAt != null) {
+                require(endAt < nextAt) {
+                    "Missing interval must stay strictly inside one existing interval."
+                }
+            } else {
+                require(endAt <= upperBound) {
+                    "Missing interval must stay strictly inside one existing interval."
+                }
             }
             require(owner.wearing != wearing) {
                 "Missing interval must differ from the surrounding state."
-            }
-            require(dao.trackingGaps().none { startAt < it.endAt && endAt > it.startAt }) {
-                "Missing interval cannot overlap untracked coverage."
             }
             dao.insertEvent(EventEntity(at = startAt, wearing = wearing))
             dao.insertEvent(EventEntity(at = endAt, wearing = owner.wearing))

@@ -79,9 +79,14 @@
 
     <string name="history_add_missing_interval">＋ 补录漏记时段</string>
     <string name="history_missing_dialog_title">补录漏记的摘除或佩戴时段</string>
+    <string name="history_missing_dialog_help">可在已有记录中补插漏记的摘除/佩戴时段，也支持补录首次开始追踪之前的时段。</string>
     <string name="history_missing_state_label">漏记期间的状态</string>
     <string name="history_missing_start">开始时间</string>
     <string name="history_missing_end">结束时间</string>
+    <string name="history_missing_duration_preview">本次补录时长：%1$s</string>
+    <string name="history_missing_future_error">结束时间不能晚于当前时刻。</string>
+    <string name="history_missing_crosses_switch">所选时段跨越了已有的状态切换记录，请缩小范围，或直接点击列表中的记录修改时间。</string>
+    <string name="history_missing_extends_start_note">开始时间早于首次记录时刻（%1$s），保存后会自动将追踪起点向前延伸。</string>
 
     <string name="phase_initial_localized">初期矫正</string>
     <string name="backfill_history_title">补录过往已戴副数</string>
@@ -219,6 +224,6 @@
     <string name="expense_cat_other">其他</string>
 
     <string name="about_version_title">关于隐迹与更新说明</string>
-    <string name="about_version_summary">v1.2.0 · 零联网权限 · GPL-3.0</string>
+    <string name="about_version_summary">v1.2.1 · 零联网权限 · GPL-3.0</string>
     <string name="about_version_body">隐迹坚持不申请联网权限以保护隐私。后续版本只需下载同签名的新版 APK 直接覆盖安装（或用开源工具 Obtainium 订阅你的 GitHub Releases 自动检测更新），本地佩戴记录会完整保留。</string>
 </resources>

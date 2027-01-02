@@ -217,6 +217,62 @@ class TrackerRepositoryTest {
         }
 
     @Test
+    fun `missing interval can backfill before initial tracking start with valid alternating events`() =
+        runBlocking {
+            repository.start(plan(), true)
+            val initialStart = clock.millis()
+            clock.value = clock.value.plusSeconds(600)
+
+            // Backfill a removed break earlier before trackingStartedAt (e.g. lunch before
+            // installing)
+            repository.insertMissingInterval(
+                initialStart - 7_200_000,
+                initialStart - 5_400_000,
+                false,
+            )
+            var snap = repository.snapshot()
+            assertEquals(initialStart - 7_200_000, snap.plan!!.trackingStartedAt)
+            assertEquals(listOf(false, true), snap.events.map { it.wearing })
+            assertEquals(
+                listOf(initialStart - 7_200_000, initialStart - 5_400_000),
+                snap.events.map { it.at },
+            )
+
+            // Backfill an even earlier wearing period ending right at the new tracking start
+            repository.insertMissingInterval(
+                initialStart - 14_400_000,
+                initialStart - 7_200_000,
+                true,
+            )
+            snap = repository.snapshot()
+            assertEquals(initialStart - 14_400_000, snap.plan!!.trackingStartedAt)
+            assertEquals(listOf(true, false, true), snap.events.map { it.wearing })
+
+            // Backfill an earlier wearing period separated by a gap before current start (same
+            // state)
+            repository.insertMissingInterval(
+                initialStart - 28_800_000,
+                initialStart - 21_600_000,
+                true,
+            )
+            snap = repository.snapshot()
+            assertEquals(initialStart - 28_800_000, snap.plan!!.trackingStartedAt)
+            assertEquals(listOf(true, false, true, false, true), snap.events.map { it.wearing })
+        }
+
+    @Test
+    fun `missing interval can end at current clock timestamp inside open interval`() = runBlocking {
+        repository.start(plan(), true)
+        val start = clock.millis()
+        clock.value = clock.value.plusSeconds(1800)
+        val now = clock.millis()
+        repository.insertMissingInterval(start + 600_000, now, false)
+        val snap = repository.snapshot()
+        assertEquals(listOf(true, false, true), snap.events.map { it.wearing })
+        assertEquals(now, snap.events.last().at)
+    }
+
+    @Test
     fun `stale and duplicate watch commands have durable deterministic outcomes`() = runBlocking {
         repository.start(plan(), true)
         val initial = repository.snapshot().stateVersion
