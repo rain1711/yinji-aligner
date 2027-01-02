@@ -130,7 +130,95 @@
     <string name="live_capsule_body_out_exceeded">今日摘除已超 %1$s · 已戴 %2$s</string>
     <string name="live_capsule_body_out_no_goal">今日已戴 %1$s · 摘除计时中</string>
 
+    <string name="widget_compact_label">隐迹快捷打卡</string>
+    <string name="widget_card_label">隐迹今日进度卡片</string>
+    <string name="widget_card_description">展示今日佩戴进度条、当前副数、换套倒计时与一键摘戴按钮</string>
+    <string name="widget_card_worn_prefix">今日 %1$s</string>
+    <string name="widget_card_budget_left">可摘余额 %1$s</string>
+    <string name="widget_card_tap_hint">点击打开隐迹开始记录</string>
+
+    <string name="chewie_card_title">咬胶打卡</string>
+    <string name="chewie_today_none">尚未打卡</string>
+    <string name="chewie_today_seconds">%1$d秒</string>
+    <string name="chewie_today_minutes">%1$d分钟</string>
+    <string name="chewie_today_minutes_seconds">%1$d分%2$d秒</string>
+    <string name="chewie_card_hint_wearing">戴上牙套后咬 5–15 分钟咬胶，可帮助牙套更紧密贴合。</string>
+    <string name="chewie_card_hint_removed">重新戴好牙套后，可开启一次咬胶倒计时打卡。</string>
+    <string name="chewie_card_logged_hint">今日已累计咬胶 %1$s · 点击可继续加练</string>
+    <string name="chewie_start_action">开始计时</string>
+    <string name="chewie_dialog_title">咬胶倒计时</string>
+    <string name="chewie_status_ready">准备就绪</string>
+    <string name="chewie_status_running">咬胶计时中…</string>
+    <string name="chewie_status_paused">已暂停</string>
+    <string name="chewie_status_done">本次咬胶已完成</string>
+    <string name="chewie_start">开始</string>
+    <string name="chewie_pause">暂停</string>
+    <string name="chewie_reset">重置</string>
+    <string name="chewie_finish_and_save">结束并保存</string>
+    <string name="chewie_dialog_tip">仅在弹窗打开期间前台计时（零后台服务），满 10 秒即可保存本次记录。</string>
+
+    <string name="calendar_sync_heading">系统日历同步</string>
+    <string name="calendar_sync_help">无需授予日历读写权限，可直接将换套日与复诊写入荣耀系统日历，享受系统级防漏提醒。</string>
+    <string name="calendar_add_next_button">将下次换套写入系统日历</string>
+    <string name="calendar_export_ics_button">导出全部换套与复诊日历（.ics）</string>
+    <string name="calendar_event_tray_title">隐迹：更换第 %1$d 副牙套</string>
+    <string name="calendar_event_tray_desc">由隐迹生成的换套计划提醒（请以正畸医生医嘱为准）。</string>
+
+    <string name="privacy_lock_heading">本地隐私锁</string>
+    <string name="privacy_lock_hint">调用本机指纹、面容或锁屏密码保护隐私记录与对比照，切到后台自动重新上锁。</string>
+    <string name="privacy_lock_off">关闭</string>
+    <string name="privacy_lock_photos">仅锁进度照片</string>
+    <string name="privacy_lock_whole_app">锁定整个应用</string>
+    <string name="privacy_lock_no_device_credential">请先在手机系统设置中开启锁屏密码、指纹或面容解锁。</string>
+    <string name="privacy_lock_prompt_title">验证身份以解锁隐迹</string>
+    <string name="privacy_lock_prompt_app_sub">请通过指纹、面容或设备密码查看佩戴记录。</string>
+    <string name="privacy_lock_prompt_photos_sub">请通过指纹、面容或设备密码查看私密进度照片。</string>
+    <string name="privacy_lock_unlock_button">立即解锁</string>
+
+    <string name="photo_compare_mode_label">对比视图</string>
+    <string name="photo_compare_curtain">卷帘滑动</string>
+    <string name="photo_compare_overlay">半透明叠图</string>
+    <string name="photo_compare_side_by_side">左右并排</string>
+    <string name="photo_label_before">较早</string>
+    <string name="photo_label_after">较新</string>
+    <string name="photo_curtain_hint">拖动滑块左右拉开卷帘，直观查看牙齿与面部变化。</string>
+    <string name="photo_overlay_hint">调节透明度将较新照片叠在较早照片上对比位移。</string>
+    <string name="photo_angle_tool">侧貌测角</string>
+    <string name="photo_angle_dialog_title">三点侧貌参考测角</string>
+    <string name="photo_angle_result">测量夹角：%1$.1f°</string>
+    <string name="photo_angle_hint">拖动 3 个彩色标点至鼻下、唇部、下巴等位置（橙点为夹角顶点）。仅作个人视觉变化参考，不作为医疗诊断依据。</string>
+
+    <string name="expenses_title">矫正开支账单</string>
+    <string name="expenses_settings_hint">纯本地记录正畸总预算、分期付款与各项复诊花销</string>
+    <string name="expenses_total_spent">累计已付</string>
+    <string name="expenses_set_budget">设总预算</string>
+    <string name="expenses_edit_budget">改总预算</string>
+    <string name="expenses_budget_line">合同总价 %1$s · 已付 %2$d%%</string>
+    <string name="expenses_remaining_budget">待付 %1$s</string>
+    <string name="expenses_over_budget">超预算 %1$s</string>
+    <string name="expenses_breakdown_title">费用分类占比</string>
+    <string name="expenses_add_button">＋ 记一笔矫正开支</string>
+    <string name="expenses_edit_title">编辑开支记录</string>
+    <string name="expenses_records_heading">支出明细</string>
+    <string name="expenses_empty">还没有记录过矫正开支，点击上方按钮记下第一笔吧。</string>
+    <string name="expenses_delete_confirm">确定删除这条本地开支记录吗？</string>
+    <string name="expenses_budget_dialog_title">设置正畸总价 / 预算</string>
+    <string name="expenses_budget_dialog_hint">输入合同总金额（元），留空保存可清除预算显示。</string>
+    <string name="expenses_budget_field">总预算金额（元）</string>
+    <string name="expenses_category_label">费用分类</string>
+    <string name="expenses_amount_label">支出金额（元）</string>
+    <string name="expenses_amount_invalid">请输入大于 0 的有效金额（最多两位小数）。</string>
+    <string name="expenses_note_label">备注（可选，如分期/品牌/门店）</string>
+    <string name="expenses_local_privacy_note">所有账单仅保存在手机本地，导出 ZIP 或加密备份时会自动一并打包。</string>
+    <string name="expense_cat_aligner">牙套费用</string>
+    <string name="expense_cat_exam">初诊检查</string>
+    <string name="expense_cat_extraction">拔牙/骨钉</string>
+    <string name="expense_cat_attachment">复诊/附件</string>
+    <string name="expense_cat_retainer">保持器</string>
+    <string name="expense_cat_supplies">口腔耗材</string>
+    <string name="expense_cat_other">其他</string>
+
     <string name="about_version_title">关于隐迹与更新说明</string>
-    <string name="about_version_summary">v1.1.0 · 零联网权限 · GPL-3.0</string>
+    <string name="about_version_summary">v1.2.0 · 零联网权限 · GPL-3.0</string>
     <string name="about_version_body">隐迹坚持不申请联网权限以保护隐私。后续版本只需下载同签名的新版 APK 直接覆盖安装（或用开源工具 Obtainium 订阅你的 GitHub Releases 自动检测更新），本地佩戴记录会完整保留。</string>
 </resources>

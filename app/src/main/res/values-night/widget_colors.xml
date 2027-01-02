@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_ink">#F2F2F7</color>
+    <color name="widget_muted">#98989F</color>
+    <color name="widget_pill_in_text">#93C5FD</color>
+    <color name="widget_pill_out_text">#FFAE91</color>
+    <color name="widget_progress_track">#2C2C30</color>
+</resources>

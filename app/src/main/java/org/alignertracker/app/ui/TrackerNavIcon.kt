@@ -91,6 +91,14 @@ internal fun TrackerNavIcon(destination: Destination) {
                 line(8f, 12f, 16f, 12f)
                 line(8f, 16f, 12f, 16f)
             }
+            Destination.EXPENSES -> {
+                drawCircle(ink, 8.5f * u, style = Stroke(1.7f * u))
+                line(9f, 8.5f, 12f, 11.5f)
+                line(15f, 8.5f, 12f, 11.5f)
+                line(12f, 11.5f, 12f, 16.5f)
+                line(9f, 12.2f, 15f, 12.2f)
+                line(9f, 14.6f, 15f, 14.6f)
+            }
         }
     }
 }

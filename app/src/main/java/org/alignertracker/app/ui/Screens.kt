@@ -1022,11 +1022,15 @@ fun TodayScreen(
     onDetails: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onCorrect: () -> Unit = {},
+    todayChewieSeconds: Int = 0,
+    onSaveChewieSession: ((String, Int) -> Unit)? = null,
 ) {
     val plan = snapshot.plan ?: return
     val zone = ZoneId.of(plan.zoneId)
     val wearing = WearMath.isWearing(snapshot)
-    val summary = WearMath.summarize(snapshot, now.atZone(zone).toLocalDate(), now)
+    val todayDate = now.atZone(zone).toLocalDate()
+    val summary = WearMath.summarize(snapshot, todayDate, now)
+    var showChewieDialog by rememberSaveable { mutableStateOf(false) }
     val yinji = YinjiTheme.colors
     val colors = MaterialTheme.colorScheme
     val haptic = LocalHapticFeedback.current
@@ -1081,6 +1085,16 @@ fun TodayScreen(
                         now = now,
                         zone = zone,
                         onDetails = onDetails,
+                    )
+                }
+
+                // 2.5 Chewie Timer & Daily Log Card
+                if (!plan.completed && onSaveChewieSession != null) {
+                    TodayChewieCard(
+                        todaySeconds = todayChewieSeconds,
+                        wearing = wearing,
+                        busy = busy,
+                        onStartTimer = { showChewieDialog = true },
                     )
                 }
 
@@ -1211,6 +1225,16 @@ fun TodayScreen(
             }
         }
     }
+
+    if (showChewieDialog && onSaveChewieSession != null) {
+        ChewieTimerDialog(
+            onSaveSession = { seconds ->
+                showChewieDialog = false
+                onSaveChewieSession(todayDate.toString(), seconds)
+            },
+            onDismiss = { showChewieDialog = false },
+        )
+    }
 }
 
 @Composable
@@ -1221,6 +1245,8 @@ fun ScheduleScreen(
     onComplete: () -> Unit,
     onDetails: () -> Unit = {},
     now: Instant = Instant.now(),
+    onAddNextToCalendar: (() -> Unit)? = null,
+    onExportCalendarIcs: (() -> Unit)? = null,
 ) {
     val plan = snapshot.plan ?: return
     val due = WearMath.nextChangeDate(snapshot)
@@ -1296,6 +1322,40 @@ fun ScheduleScreen(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
             ) {
                 Text(stringResource(R.string.edit_treatment_details))
+            }
+            if (onAddNextToCalendar != null || onExportCalendarIcs != null) {
+                YinjiCard(shape = RoundedCornerShape(22.dp)) {
+                    Text(
+                        stringResource(R.string.calendar_sync_heading),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        stringResource(R.string.calendar_sync_help),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    if (onAddNextToCalendar != null) {
+                        OutlinedButton(
+                            onClick = onAddNextToCalendar,
+                            enabled = !busy,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.calendar_add_next_button))
+                        }
+                    }
+                    if (onExportCalendarIcs != null) {
+                        OutlinedButton(
+                            onClick = onExportCalendarIcs,
+                            enabled = !busy,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        ) {
+                            Text(stringResource(R.string.calendar_export_ics_button))
+                        }
+                    }
+                }
             }
             val following = WearMath.futureTrayStarts(snapshot).drop(1)
             if (following.isNotEmpty()) {

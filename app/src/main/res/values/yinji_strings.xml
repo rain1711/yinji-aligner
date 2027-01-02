@@ -130,7 +130,95 @@
     <string name="live_capsule_body_out_exceeded">Break over by %1$s · Worn %2$s</string>
     <string name="live_capsule_body_out_no_goal">Worn today %1$s · Break timer active</string>
 
+    <string name="widget_compact_label">Yinji Quick Toggle</string>
+    <string name="widget_card_label">Yinji Today Progress Card</string>
+    <string name="widget_card_description">Today wear progress, tray countdown and one-tap IN/OUT control</string>
+    <string name="widget_card_worn_prefix">Worn %1$s</string>
+    <string name="widget_card_budget_left">Break left %1$s</string>
+    <string name="widget_card_tap_hint">Tap to open Yinji</string>
+
+    <string name="chewie_card_title">Chewie timer</string>
+    <string name="chewie_today_none">Not logged</string>
+    <string name="chewie_today_seconds">%1$ds</string>
+    <string name="chewie_today_minutes">%1$d min</string>
+    <string name="chewie_today_minutes_seconds">%1$dm %2$ds</string>
+    <string name="chewie_card_hint_wearing">Seat your aligners firmly with 5–15 min of chewie exercises.</string>
+    <string name="chewie_card_hint_removed">Put aligners back in, then start a quick chewie session.</string>
+    <string name="chewie_card_logged_hint">Logged %1$s today · Tap to add another session</string>
+    <string name="chewie_start_action">Start</string>
+    <string name="chewie_dialog_title">Chewie session timer</string>
+    <string name="chewie_status_ready">Ready</string>
+    <string name="chewie_status_running">Chewing…</string>
+    <string name="chewie_status_paused">Paused</string>
+    <string name="chewie_status_done">Session complete</string>
+    <string name="chewie_start">Start</string>
+    <string name="chewie_pause">Pause</string>
+    <string name="chewie_reset">Reset</string>
+    <string name="chewie_finish_and_save">Finish &amp; save</string>
+    <string name="chewie_dialog_tip">Runs only while this dialog is open (zero background service). At least 10 seconds to save.</string>
+
+    <string name="calendar_sync_heading">System calendar sync</string>
+    <string name="calendar_sync_help">Add upcoming tray switches and orthodontic appointments to your phone calendar with zero calendar permissions.</string>
+    <string name="calendar_add_next_button">Add next tray switch to system calendar</string>
+    <string name="calendar_export_ics_button">Export all switches &amp; visits (.ics)</string>
+    <string name="calendar_event_tray_title">Yinji: Switch to Tray %1$d</string>
+    <string name="calendar_event_tray_desc">Scheduled aligner tray change reminder from Yinji.</string>
+
+    <string name="privacy_lock_heading">Privacy lock</string>
+    <string name="privacy_lock_hint">Use your phone fingerprint, face unlock or PIN locally. Re-locks automatically when you leave the app.</string>
+    <string name="privacy_lock_off">Off</string>
+    <string name="privacy_lock_photos">Photos only</string>
+    <string name="privacy_lock_whole_app">Whole app</string>
+    <string name="privacy_lock_no_device_credential">Set a screen lock PIN, fingerprint or face unlock in system settings first.</string>
+    <string name="privacy_lock_prompt_title">Unlock Yinji</string>
+    <string name="privacy_lock_prompt_app_sub">Verify your identity to view aligner records.</string>
+    <string name="privacy_lock_prompt_photos_sub">Verify your identity to view private progress photos.</string>
+    <string name="privacy_lock_unlock_button">Unlock now</string>
+
+    <string name="photo_compare_mode_label">Comparison mode</string>
+    <string name="photo_compare_curtain">Split slider</string>
+    <string name="photo_compare_overlay">Overlay blend</string>
+    <string name="photo_compare_side_by_side">Side by side</string>
+    <string name="photo_label_before">Before</string>
+    <string name="photo_label_after">After</string>
+    <string name="photo_curtain_hint">Drag the slider left and right to compare before and after.</string>
+    <string name="photo_overlay_hint">Adjust opacity to overlay the newer photo onto the earlier one.</string>
+    <string name="photo_angle_tool">Profile angle</string>
+    <string name="photo_angle_dialog_title">3-point profile angle</string>
+    <string name="photo_angle_result">Measured angle: %1$.1f°</string>
+    <string name="photo_angle_hint">Drag the 3 colored markers to your reference landmarks (orange is the vertex). For personal visual tracking only, not a medical measurement.</string>
+
+    <string name="expenses_title">Orthodontic expenses</string>
+    <string name="expenses_settings_hint">Track contract total, installments and clinic costs offline</string>
+    <string name="expenses_total_spent">Total paid</string>
+    <string name="expenses_set_budget">Set total budget</string>
+    <string name="expenses_edit_budget">Edit budget</string>
+    <string name="expenses_budget_line">Total %1$s · %2$d%% paid</string>
+    <string name="expenses_remaining_budget">Remaining %1$s</string>
+    <string name="expenses_over_budget">Over by %1$s</string>
+    <string name="expenses_breakdown_title">By category</string>
+    <string name="expenses_add_button">+ Add orthodontic expense</string>
+    <string name="expenses_edit_title">Edit expense</string>
+    <string name="expenses_records_heading">Payment history</string>
+    <string name="expenses_empty">No orthodontic expenses logged yet.</string>
+    <string name="expenses_delete_confirm">Delete this expense entry from local records?</string>
+    <string name="expenses_budget_dialog_title">Contract / total budget</string>
+    <string name="expenses_budget_dialog_hint">Enter your total treatment cost in CNY, or leave blank to clear.</string>
+    <string name="expenses_budget_field">Total budget (¥)</string>
+    <string name="expenses_category_label">Category</string>
+    <string name="expenses_amount_label">Amount (¥)</string>
+    <string name="expenses_amount_invalid">Enter a positive amount (up to 2 decimals).</string>
+    <string name="expenses_note_label">Note (optional)</string>
+    <string name="expenses_local_privacy_note">Stored locally only and included in Yinji ZIP / encrypted backups.</string>
+    <string name="expense_cat_aligner">Aligner fee</string>
+    <string name="expense_cat_exam">Exam &amp; scan</string>
+    <string name="expense_cat_extraction">Extraction / TAD</string>
+    <string name="expense_cat_attachment">Visit / attachments</string>
+    <string name="expense_cat_retainer">Retainer</string>
+    <string name="expense_cat_supplies">Oral supplies</string>
+    <string name="expense_cat_other">Other</string>
+
     <string name="about_version_title">About Yinji</string>
-    <string name="about_version_summary">v1.1.0 · 100% offline · GPL-3.0</string>
+    <string name="about_version_summary">v1.2.0 · 100% offline · GPL-3.0</string>
     <string name="about_version_body">Yinji never requests internet permission. To upgrade, install a newer APK signed with the same key from your GitHub Releases (or track releases with Obtainium) without losing local records.</string>
 </resources>

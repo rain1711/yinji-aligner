@@ -13,4 +13,5 @@ class AppContainer(context: Context) {
     val wearBridge = org.alignertracker.app.wear.WearBridge(context, repository, clockGuard)
     val reminderSettings = ReminderSettings(context)
     val reminderScheduler = ReminderScheduler(context, repository, reminderSettings)
+    val extrasStore = org.alignertracker.app.data.YinjiExtrasStore(context)
 }

@@ -71,11 +71,16 @@ fun SettingsScreen(
     liveStatusChannelAllowed: Boolean = true,
     promotedNotificationsAllowed: Boolean = false,
     onOpenPromotionSettings: () -> Unit = {},
+    onExpenses: () -> Unit = {},
+    onExportCalendarIcs: () -> Unit = {},
+    onAppLockChanged: (AppLockMode) -> Unit = {},
 ) {
     val context = LocalContext.current
     val yinji = YinjiTheme.colors
     val themeMode by DisplaySettings.themeModeFlow(context).collectAsStateWithLifecycle()
     val appLanguage by DisplaySettings.languageFlow(context).collectAsStateWithLifecycle()
+    val appLockMode by DisplaySettings.appLockModeFlow(context).collectAsStateWithLifecycle()
+    val deviceSecure = PrivacyLock.canAuthenticate(context)
     var choosingZone by rememberSaveable { mutableStateOf(false) }
     var zoneQuery by rememberSaveable { mutableStateOf("") }
     var enabled by rememberSaveable(preferences.enabled) { mutableStateOf(preferences.enabled) }
@@ -105,7 +110,10 @@ fun SettingsScreen(
 
     ScreenColumn {
         Heading(R.string.settings_heading)
-        if (plan != null) TreatmentSettingsLink(onDetails)
+        if (plan != null) {
+            TreatmentSettingsLink(onDetails)
+            ExpensesSettingsLink(onExpenses)
+        }
 
         // Appearance & Language Settings Card
         AppearanceSettingsCard(
@@ -117,6 +125,16 @@ fun SettingsScreen(
                     DisplaySettings.setLanguage(context, selected)
                     onLanguageApplied()
                 }
+            },
+        )
+
+        // Local Biometric / Device Credential Privacy Lock Card
+        PrivacyLockSettingsCard(
+            lockMode = appLockMode,
+            deviceSecure = deviceSecure,
+            onSelectLock = { mode ->
+                DisplaySettings.setAppLockMode(context, mode)
+                onAppLockChanged(mode)
             },
         )
 
@@ -457,6 +475,14 @@ fun SettingsScreen(
                 ) {
                     Text(stringResource(R.string.export_csv))
                 }
+                OutlinedButton(
+                    shape = RoundedCornerShape(14.dp),
+                    onClick = onExportCalendarIcs,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.calendar_export_ics_button))
+                }
             }
             OutlinedButton(
                 shape = RoundedCornerShape(14.dp),
@@ -676,6 +702,102 @@ private fun ToggleRow(
             enabled = enabled,
             modifier = Modifier.clearAndSetSemantics {},
         )
+    }
+}
+
+@Composable
+private fun ExpensesSettingsLink(onExpenses: () -> Unit) {
+    val yinji = YinjiTheme.colors
+    YinjiCard(
+        shape = RoundedCornerShape(20.dp),
+        contentPadding = PaddingValues(16.dp),
+        onClick = onExpenses,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = yinji.wearingContainer,
+                contentColor = yinji.wearing,
+                modifier = Modifier.size(40.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) { TrackerNavIcon(Destination.EXPENSES) }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.expenses_title),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    stringResource(R.string.expenses_settings_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TrackerChevron(forward = true, description = "")
+        }
+    }
+}
+
+@Composable
+private fun PrivacyLockSettingsCard(
+    lockMode: AppLockMode,
+    deviceSecure: Boolean,
+    onSelectLock: (AppLockMode) -> Unit,
+) {
+    val yinji = YinjiTheme.colors
+    YinjiCard(shape = RoundedCornerShape(20.dp), contentPadding = PaddingValues(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.privacy_lock_heading),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.privacy_lock_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            listOf(
+                    AppLockMode.OFF to R.string.privacy_lock_off,
+                    AppLockMode.PHOTOS_ONLY to R.string.privacy_lock_photos,
+                    AppLockMode.WHOLE_APP to R.string.privacy_lock_whole_app,
+                )
+                .forEach { (mode, labelRes) ->
+                    val selected = lockMode == mode
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onSelectLock(mode) },
+                        enabled = mode == AppLockMode.OFF || deviceSecure,
+                        shape = RoundedCornerShape(12.dp),
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = yinji.wearingContainer,
+                                selectedLabelColor = yinji.onWearingContainer,
+                            ),
+                        label = {
+                            Text(
+                                stringResource(labelRes),
+                                fontWeight =
+                                    if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        },
+                    )
+                }
+        }
+        if (!deviceSecure) {
+            Text(
+                stringResource(R.string.privacy_lock_no_device_credential),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -74,6 +74,7 @@ internal enum class Destination(val title: Int, val glyph: String) {
     PHOTOS(R.string.photos_title, ""),
     DETAILS(R.string.treatment_details, ""),
     JOURNAL(R.string.journal_title, ""),
+    EXPENSES(R.string.expenses_title, ""),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +82,7 @@ internal enum class Destination(val title: Int, val glyph: String) {
 fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
     val snapshot by model.snapshot.collectAsStateWithLifecycle()
     val preferences by model.preferences.collectAsStateWithLifecycle()
+    val extras by model.extras.collectAsStateWithLifecycle()
     val busy by model.busy.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
     val notice by model.notice.collectAsStateWithLifecycle()
@@ -88,6 +90,10 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
     val pendingCsvImport by model.pendingCsvImport.collectAsStateWithLifecycle()
     var startupZone by rememberSaveable { mutableStateOf(java.time.ZoneId.systemDefault().id) }
     val context = LocalContext.current
+    val appLockMode by DisplaySettings.appLockModeFlow(context).collectAsStateWithLifecycle()
+    var wholeAppUnlocked by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var photosUnlocked by androidx.compose.runtime.remember { mutableStateOf(false) }
+    var lockError by androidx.compose.runtime.remember { mutableStateOf<String?>(null) }
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var now by androidx.compose.runtime.remember { mutableStateOf(Instant.now()) }
@@ -182,6 +188,23 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             uri?.let { model.inspectExternalCsv(resolver, it) }
         }
+    val calendarIcsExporter =
+        rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("text/calendar")
+        ) { uri ->
+            uri?.let {
+                val zh =
+                    DisplaySettings.isChinese(
+                        androidx.core.os.ConfigurationCompat.getLocales(activeConfig)[0]
+                            ?: java.util.Locale.getDefault()
+                    )
+                model.exportCalendarIcs(resolver, it, zh)
+            }
+        }
+    fun launchIcsExport() {
+        runCatching { calendarIcsExporter.launch("yinji-schedule.ics") }
+            .onFailure { model.reportError(pickerFailure) }
+    }
     fun openImport() {
         runCatching {
                 importer.launch(
@@ -195,6 +218,18 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
             }
             .onFailure { model.reportError(pickerFailure) }
     }
+    androidx.compose.runtime.DisposableEffect(lifecycle) {
+        val observer =
+            androidx.lifecycle.LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) {
+                    wholeAppUnlocked = false
+                    photosUnlocked = false
+                    lockError = null
+                }
+            }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             permissionEpoch++
@@ -204,6 +239,49 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                 delay(1_000)
             }
         }
+    }
+    val needWholeAppLock =
+        appLockMode == AppLockMode.WHOLE_APP &&
+            !wholeAppUnlocked &&
+            PrivacyLock.canAuthenticate(context)
+    val unlockTitle = stringResource(R.string.privacy_lock_prompt_title)
+    val unlockAppSub = stringResource(R.string.privacy_lock_prompt_app_sub)
+    val unlockPhotosSub = stringResource(R.string.privacy_lock_prompt_photos_sub)
+    val unlockCancel = stringResource(R.string.cancel)
+    if (needWholeAppLock) {
+        LaunchedEffect(Unit) {
+            PrivacyLock.authenticate(
+                context = context,
+                title = unlockTitle,
+                subtitle = unlockAppSub,
+                cancelLabel = unlockCancel,
+                onSuccess = {
+                    wholeAppUnlocked = true
+                    lockError = null
+                },
+                onError = { msg -> lockError = msg },
+            )
+        }
+        PrivacyLockShield(
+            title = unlockTitle,
+            subtitle = unlockAppSub,
+            buttonLabel = stringResource(R.string.privacy_lock_unlock_button),
+            errorText = lockError,
+            onUnlock = {
+                PrivacyLock.authenticate(
+                    context = context,
+                    title = unlockTitle,
+                    subtitle = unlockAppSub,
+                    cancelLabel = unlockCancel,
+                    onSuccess = {
+                        wholeAppUnlocked = true
+                        lockError = null
+                    },
+                    onError = { msg -> lockError = msg },
+                )
+            },
+        )
+        return
     }
     // Read fresh after permission callbacks and each foreground resume.
     val notificationsAllowed =
@@ -264,6 +342,7 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                             Destination.DETAILS,
                             Destination.JOURNAL,
                             Destination.PHOTOS,
+                            Destination.EXPENSES,
                         ),
                 onBack = ::goBack,
                 actions = {
@@ -293,16 +372,17 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                 onDismissRequest = { moreExpanded = false },
                             ) {
                                 for (target in
-                                    listOf(Destination.DETAILS, Destination.JOURNAL)) androidx
-                                    .compose
-                                    .material3
-                                    .DropdownMenuItem(
-                                        text = { Text(stringResource(target.title)) },
-                                        onClick = {
-                                            moreExpanded = false
-                                            navigate(target)
-                                        },
-                                    )
+                                    listOf(
+                                        Destination.DETAILS,
+                                        Destination.JOURNAL,
+                                        Destination.EXPENSES,
+                                    )) androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(stringResource(target.title)) },
+                                    onClick = {
+                                        moreExpanded = false
+                                        navigate(target)
+                                    },
+                                )
                             }
                         }
                     if (snapshot != null && destination != Destination.SETTINGS)
@@ -473,6 +553,12 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                     runCatching { context.startActivity(promotionIntent) }
                                         .onFailure { launchIntent(fallbackIntent) }
                                 },
+                                onExpenses = { navigate(Destination.EXPENSES) },
+                                onExportCalendarIcs = ::launchIcsExport,
+                                onAppLockChanged = {
+                                    wholeAppUnlocked = true
+                                    photosUnlocked = true
+                                },
                             )
                         } else if (state.plan == null) {
                             OnboardingScreen(
@@ -496,7 +582,11 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                             )
                         } else
                             when (destination) {
-                                Destination.TODAY ->
+                                Destination.TODAY -> {
+                                    val todayKey =
+                                        now.atZone(java.time.ZoneId.of(state.plan.zoneId))
+                                            .toLocalDate()
+                                            .toString()
                                     TodayScreen(
                                         state,
                                         now,
@@ -504,7 +594,10 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                         onDetails = { navigate(Destination.DETAILS) },
                                         onToggle = model::setWearing,
                                         onCorrect = { navigate(Destination.HISTORY) },
+                                        todayChewieSeconds = extras.chewieSecondsForDate(todayKey),
+                                        onSaveChewieSession = model::addChewieSession,
                                     )
+                                }
                                 Destination.SCHEDULE ->
                                     ScheduleScreen(
                                         state,
@@ -513,6 +606,37 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                         { confirmation = "complete" },
                                         onDetails = { navigate(Destination.DETAILS) },
                                         now = now,
+                                        onAddNextToCalendar = {
+                                            val nextTray =
+                                                state.plan.currentTray?.let { cur ->
+                                                    if (
+                                                        state.plan.totalTrays != null &&
+                                                            cur < state.plan.totalTrays
+                                                    )
+                                                        cur + 1
+                                                    else cur
+                                                }
+                                            val calTitle =
+                                                if (nextTray != null)
+                                                    context.getString(
+                                                        R.string.calendar_event_tray_title,
+                                                        nextTray,
+                                                    )
+                                                else
+                                                    context.getString(R.string.schedule_next_change)
+                                            val calDesc =
+                                                context.getString(R.string.calendar_event_tray_desc)
+                                            val calIntent =
+                                                org.alignertracker.app.data.CalendarIcsExport
+                                                    .nextChangeCalendarIntent(
+                                                        snapshot = state,
+                                                        preferences = preferences,
+                                                        title = calTitle,
+                                                        description = calDesc,
+                                                    )
+                                            if (calIntent != null) launchIntent(calIntent)
+                                        },
+                                        onExportCalendarIcs = ::launchIcsExport,
                                     )
                                 Destination.HISTORY ->
                                     HistoryScreen(
@@ -538,10 +662,48 @@ fun TrackerApp(model: TrackerViewModel, onLanguageApplied: () -> Unit = {}) {
                                         busy,
                                         onPhotos = { navigate(Destination.PHOTOS) },
                                     )
-                                Destination.PHOTOS -> PhotosScreen(state, model, busy)
+                                Destination.PHOTOS -> {
+                                    val needPhotosLock =
+                                        appLockMode == AppLockMode.PHOTOS_ONLY &&
+                                            !photosUnlocked &&
+                                            PrivacyLock.canAuthenticate(context)
+                                    if (needPhotosLock) {
+                                        PrivacyLockShield(
+                                            title = unlockTitle,
+                                            subtitle = unlockPhotosSub,
+                                            buttonLabel =
+                                                stringResource(R.string.privacy_lock_unlock_button),
+                                            errorText = lockError,
+                                            onUnlock = {
+                                                PrivacyLock.authenticate(
+                                                    context = context,
+                                                    title = unlockTitle,
+                                                    subtitle = unlockPhotosSub,
+                                                    cancelLabel = unlockCancel,
+                                                    onSuccess = {
+                                                        photosUnlocked = true
+                                                        lockError = null
+                                                    },
+                                                    onError = { msg -> lockError = msg },
+                                                )
+                                            },
+                                        )
+                                    } else {
+                                        PhotosScreen(state, model, busy)
+                                    }
+                                }
                                 Destination.DETAILS ->
                                     TreatmentDetailsScreen(state, model, busy) { goBack() }
                                 Destination.JOURNAL -> JournalScreen(state, model, busy)
+                                Destination.EXPENSES ->
+                                    ExpensesScreen(
+                                        snapshot = state,
+                                        extras = extras,
+                                        busy = busy,
+                                        onSetBudget = model::setBudgetCents,
+                                        onSaveExpense = model::saveExpense,
+                                        onDeleteExpense = model::deleteExpense,
+                                    )
                                 Destination.SETTINGS -> Unit
                             }
                     }

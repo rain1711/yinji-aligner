@@ -12,9 +12,17 @@ import org.alignertracker.app.photos.PhotoStore
 
 /** Bounded logical archive. File names from a zip are never used as filesystem paths. */
 object PortableArchive {
-    data class Inspected(val snapshot: TrackerSnapshot, val photos: Map<Long, ByteArray>)
+    data class Inspected(
+        val snapshot: TrackerSnapshot,
+        val photos: Map<Long, ByteArray>,
+        val extrasJson: String? = null,
+    )
 
-    fun encode(snapshot: TrackerSnapshot, store: PhotoStore): ByteArray {
+    fun encode(
+        snapshot: TrackerSnapshot,
+        store: PhotoStore,
+        extrasJson: String? = null,
+    ): ByteArray {
         val output = ByteArrayOutputStream()
         var size = 0L
         ZipOutputStream(output).use { zip ->
@@ -28,6 +36,9 @@ object PortableArchive {
                 zip.closeEntry()
             }
             entry("records.json", BackupCodec.encode(snapshot).toByteArray())
+            if (extrasJson != null) {
+                entry(YinjiExtrasStore.ARCHIVE_ENTRY_NAME, extrasJson.toByteArray(Charsets.UTF_8))
+            }
             snapshot.photos.forEach { photo ->
                 val bytes =
                     store
@@ -70,11 +81,12 @@ object PortableArchive {
                 require(
                     !entry.isDirectory &&
                         (entry.name == "records.json" ||
+                            entry.name == YinjiExtrasStore.ARCHIVE_ENTRY_NAME ||
                             entry.name.matches(Regex("photos/[1-9][0-9]{0,18}\\.jpg")))
                 ) {
                     "Unexpected archive entry."
                 }
-                require(entries.size < 1001 && entry.name !in entries) {
+                require(entries.size < 1002 && entry.name !in entries) {
                     "Duplicate or excessive archive entries."
                 }
                 val output = ByteArrayOutputStream()
@@ -88,7 +100,11 @@ object PortableArchive {
                     }
                     require(
                         output.size() + count <=
-                            if (entry.name == "records.json") 5 * 1024 * 1024 else 10 * 1024 * 1024
+                            when (entry.name) {
+                                "records.json" -> 5 * 1024 * 1024
+                                YinjiExtrasStore.ARCHIVE_ENTRY_NAME -> 2 * 1024 * 1024
+                                else -> 10 * 1024 * 1024
+                            }
                     ) {
                         "Archive entry is too large."
                     }
@@ -99,6 +115,12 @@ object PortableArchive {
             }
         }
         val records = requireNotNull(entries.remove("records.json")) { "Archive has no records." }
+        val extrasRaw =
+            entries.remove(YinjiExtrasStore.ARCHIVE_ENTRY_NAME)?.let { raw ->
+                Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(raw)).toString().also {
+                    YinjiExtrasStore.decodeJson(it)
+                }
+            }
         val snapshot =
             BackupCodec.decode(
                 Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(records)).toString()
@@ -132,7 +154,7 @@ object PortableArchive {
                 photo.id to content
             }
         require(entries.isEmpty()) { "Archive contains unreferenced photos." }
-        return Inspected(snapshot, photos)
+        return Inspected(snapshot, photos, extrasRaw)
     }
 
     suspend fun restore(

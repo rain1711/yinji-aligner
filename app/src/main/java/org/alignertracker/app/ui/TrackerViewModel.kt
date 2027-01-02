@@ -31,11 +31,14 @@ class TrackerViewModel(
     private val photoStore: PhotoStore? = null,
     private val clockGuard: org.alignertracker.app.data.ClockGuard? = null,
     private val errorText: UserErrorText? = null,
+    private val extrasStore: org.alignertracker.app.data.YinjiExtrasStore? = null,
 ) : ViewModel() {
     private val _snapshot = MutableStateFlow<TrackerSnapshot?>(null)
     val snapshot: StateFlow<TrackerSnapshot?> = _snapshot
     private val _preferences = MutableStateFlow(ReminderPreferences())
     val preferences: StateFlow<ReminderPreferences> = _preferences
+    private val _extras = MutableStateFlow(org.alignertracker.app.data.YinjiExtras())
+    val extras: StateFlow<org.alignertracker.app.data.YinjiExtras> = extrasStore?.state ?: _extras
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy
     private val _error = MutableStateFlow<String?>(null)
@@ -323,10 +326,57 @@ class TrackerViewModel(
 
     fun updateReminders(value: ReminderPreferences) = operate { settings.update(value) }
 
+    fun addChewieSession(date: String, durationSeconds: Int) = operate {
+        val next = extrasStore?.addChewieSession(date, durationSeconds)
+        if (next != null) _extras.value = next
+    }
+
+    fun deleteChewieSession(id: Long) = operate {
+        val next = extrasStore?.deleteChewieSession(id)
+        if (next != null) _extras.value = next
+    }
+
+    fun setBudgetCents(cents: Long?) = operate {
+        val next = extrasStore?.setTotalBudgetCents(cents)
+        if (next != null) _extras.value = next
+    }
+
+    fun saveExpense(entry: org.alignertracker.app.data.ExpenseEntry, onSaved: () -> Unit = {}) =
+        operate {
+            val next = extrasStore?.upsertExpense(entry)
+            if (next != null) _extras.value = next
+            onSaved()
+        }
+
+    fun deleteExpense(id: Long) = operate {
+        val next = extrasStore?.deleteExpense(id)
+        if (next != null) _extras.value = next
+    }
+
+    fun exportCalendarIcs(resolver: ContentResolver, uri: Uri, zh: Boolean) =
+        operate(Notice.EXPORTED) {
+            val current = repository.snapshot()
+            val prefs = _preferences.value
+            val ics =
+                org.alignertracker.app.data.CalendarIcsExport.export(
+                    snapshot = current,
+                    preferences = prefs,
+                    zh = zh,
+                    now = Instant.now(),
+                )
+            withContext(Dispatchers.IO) {
+                resolver.openOutputStream(uri, "wt")?.use {
+                    it.write(ics.toByteArray(Charsets.UTF_8))
+                } ?: error("Cannot open selected document")
+            }
+        }
+
     fun clearAll() =
         operate(Notice.DELETED) {
             val oldPhotos = repository.snapshot().photos.mapNotNull { it.ownedFileName }
             repository.clearAll()
+            extrasStore?.clearAll()
+            _extras.value = org.alignertracker.app.data.YinjiExtras()
             withContext(Dispatchers.IO) {
                 photoStore?.deleteOwned(oldPhotos)
                 photoStore?.recover(removeCaptures = true)
@@ -350,8 +400,9 @@ class TrackerViewModel(
                     val plaintext =
                         if (csv) BackupCodec.csv(current, Instant.now()).toByteArray()
                         else
-                            photoStore?.let { PortableArchive.encode(current, it) }
-                                ?: BackupCodec.encode(current).toByteArray()
+                            photoStore?.let {
+                                PortableArchive.encode(current, it, extrasStore?.exportJsonOrNull())
+                            } ?: BackupCodec.encode(current).toByteArray()
                     val bytes =
                         if (password == null) plaintext
                         else EncryptedBackup.encrypt(plaintext, password)
@@ -470,6 +521,13 @@ class TrackerViewModel(
                         PortableArchive.restore(inspected, repository, photoStore)
                     }
                 if (!cleaned) _notice.value = Notice.CLEANUP_RETRY
+                inspected.extrasJson?.let { raw ->
+                    runCatching {
+                        val decoded = org.alignertracker.app.data.YinjiExtrasStore.decodeJson(raw)
+                        extrasStore?.replaceAll(decoded)
+                        _extras.value = decoded
+                    }
+                }
             } else repository.replaceFromBackup(candidate)
             inspectedArchive = null
             _pendingRestore.value = null

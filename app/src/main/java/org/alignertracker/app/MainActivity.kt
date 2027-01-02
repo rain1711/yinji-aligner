@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
                             container.photoStore,
                             container.clockGuard,
                             org.alignertracker.app.ui.ResourceUserErrorText(localizedAppContext),
+                            container.extrasStore,
                         )
                             as T
                 },

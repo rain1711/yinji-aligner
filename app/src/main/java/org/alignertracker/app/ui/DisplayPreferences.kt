@@ -30,14 +30,26 @@ enum class AppLanguage(val key: String, val languageTag: String?) {
     }
 }
 
-/** Local display preferences (theme mode & app language); strictly device-local and offline. */
+enum class AppLockMode(val key: String) {
+    OFF("off"),
+    PHOTOS_ONLY("photos_only"),
+    WHOLE_APP("whole_app");
+
+    companion object {
+        fun fromKey(key: String?): AppLockMode = entries.firstOrNull { it.key == key } ?: OFF
+    }
+}
+
+/** Local display preferences (theme mode, app language & privacy lock); strictly device-local. */
 object DisplaySettings {
     private const val PREFS_NAME = "yinji_display_prefs"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_LANGUAGE = "app_language"
+    private const val KEY_APP_LOCK = "app_lock_mode"
 
     private val _themeMode = MutableStateFlow(AppThemeMode.SYSTEM)
     private val _language = MutableStateFlow(AppLanguage.SYSTEM)
+    private val _appLockMode = MutableStateFlow(AppLockMode.OFF)
 
     @Volatile private var initialized = false
 
@@ -49,6 +61,7 @@ object DisplaySettings {
                 context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             _themeMode.value = AppThemeMode.fromKey(prefs.getString(KEY_THEME, null))
             _language.value = AppLanguage.fromKey(prefs.getString(KEY_LANGUAGE, null))
+            _appLockMode.value = AppLockMode.fromKey(prefs.getString(KEY_APP_LOCK, null))
             initialized = true
         }
     }
@@ -61,6 +74,21 @@ object DisplaySettings {
     fun languageFlow(context: Context): StateFlow<AppLanguage> {
         ensureLoaded(context)
         return _language.asStateFlow()
+    }
+
+    fun appLockModeFlow(context: Context): StateFlow<AppLockMode> {
+        ensureLoaded(context)
+        return _appLockMode.asStateFlow()
+    }
+
+    fun setAppLockMode(context: Context, mode: AppLockMode) {
+        ensureLoaded(context)
+        context.applicationContext
+            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_APP_LOCK, mode.key)
+            .apply()
+        _appLockMode.value = mode
     }
 
     fun currentLanguage(context: Context): AppLanguage {
